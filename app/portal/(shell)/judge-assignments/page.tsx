@@ -148,6 +148,7 @@ export default async function JudgeAssignmentsPage() {
       competitionId={competitionId}
       registrations={registrations}
       documentColumns={documentColumns}
+      educationLevel={educationLevelForRole(session.role)}
       judgingDueDate={
         competition?.judging_due_date
           ? new Date(competition.judging_due_date).toISOString()

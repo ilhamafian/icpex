@@ -27,6 +27,7 @@ export type AssignmentRegistrationOption = {
   category_name: string;
   education_level: EducationLevel;
   project_title: string;
+  project_abstract: string;
   status: Registration["status"];
   /** Latest payment's status; null when none is recorded. Omitted where not loaded. */
   payment_status?: PaymentStatus | null;
@@ -105,6 +106,7 @@ export function toAssignmentRegistrationOption(
     category_name: categoryName,
     education_level: registration.participant.education_level,
     project_title: registration.project.title,
+    project_abstract: registration.project.abstract,
     status: registration.status,
     ...(paymentStatus !== undefined ? { payment_status: paymentStatus } : {}),
     documents: registration.documents.map((doc) => ({

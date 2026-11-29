@@ -60,12 +60,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { COMPETITION_ELIGIBILITY_LABELS } from "@/schemas/educationLevel";
+import {
+  COMPETITION_ELIGIBILITY_LABELS,
+  type EducationLevel,
+} from "@/schemas/educationLevel";
 import type { JudgeAssignmentStatus } from "@/schemas/judgeAssignmentsSchema";
 import type { ScoringAudience } from "@/schemas/scoringAudience";
 import { ScoringAudienceSwitch } from "@/components/ScoringAudienceSwitch";
 import type { PaymentStatus } from "@/schemas/paymentSchema";
-import { PAYMENT_STATUS_LABELS } from "@/utils/paymentStatusLabel";
 import type { SerializedUser } from "@/types/user";
 import { judgeProfileBlockReason } from "@/utils/judgeEligibility";
 import {
@@ -133,21 +135,6 @@ function judgingProgress(
   return "IN_PROGRESS";
 }
 
-function judgingProgressVariant(
-  status: JudgingProgress
-): "default" | "secondary" | "outline" | "destructive" {
-  switch (status) {
-    case "SCORED":
-      return "default";
-    case "IN_PROGRESS":
-      return "default";
-    case "TO_SCORE":
-      return "secondary";
-    default:
-      return "outline";
-  }
-}
-
 const PAYMENT_FILTERS: { value: PaymentFilter; label: string }[] = [
   { value: "REVIEW", label: "To review" },
   { value: "AWAITING", label: "Awaiting payment" },
@@ -158,9 +145,18 @@ const PAYMENT_FILTERS: { value: PaymentFilter; label: string }[] = [
 ];
 
 const ASSIGNMENT_FILTERS: { value: AssignmentFilter; label: string }[] = [
-  { value: "ASSIGNED", label: "Has judges" },
-  { value: "UNASSIGNED", label: "No judges yet" },
+  { value: "ASSIGNED", label: "Has both" },
+  { value: "UNASSIGNED", label: "Fewer than 2" },
 ];
+
+/** Each project needs two judges, and each paper needs two reviewers. */
+const REQUIRED_ASSIGNMENTS = 2;
+
+function activeAssignments(assignments: SerializedJudgeAssignment[]) {
+  return assignments
+    .filter((item) => item.status !== "REJECTED")
+    .sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""));
+}
 
 const SORT_OPTIONS = {
   newest: "Newest first",
@@ -216,7 +212,10 @@ function compareRows(
     case "payment":
       return PAYMENT_ORDER[paymentFilterValue(a)] - PAYMENT_ORDER[paymentFilterValue(b)];
     case "fewestJudges":
-      return a.assignments.length - b.assignments.length;
+      return (
+        activeAssignments(a.assignments).length -
+        activeAssignments(b.assignments).length
+      );
   }
 }
 
@@ -255,26 +254,38 @@ function documentStatusBadge({
   );
 }
 
-function paymentStatusVariant(
-  status: PaymentStatus
-): "default" | "secondary" | "outline" | "destructive" {
-  switch (status) {
-    case "PAID":
-      return "default";
-    case "FAILED":
-      return "destructive";
-    default:
-      return "outline";
-  }
+function isFullPaperColumn(column: AssignmentDocumentColumn) {
+  return (
+    column.key.includes("full paper") || column.key.includes("fullpaper")
+  );
 }
 
-function formatDate(iso?: string) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
+function isVideoColumn(column: AssignmentDocumentColumn) {
+  return column.inputType === "LINK" || column.key.includes("video");
+}
+
+function isSlideColumn(column: AssignmentDocumentColumn) {
+  return (
+    column.key.includes("ppt") ||
+    column.key.includes("slide") ||
+    column.key.includes("5mt") ||
+    column.key.includes("presentation")
+  );
+}
+
+/** Document columns this leader needs, using the competition's upload names. */
+function leaderDocumentColumns(
+  audience: ScoringAudience,
+  track: EducationLevel | null,
+  columns: AssignmentDocumentColumn[]
+) {
+  const video = columns.find(isVideoColumn) ?? null;
+  const slides = columns.find(isSlideColumn) ?? null;
+  const fullPaper = columns.find(isFullPaperColumn) ?? null;
+  if (audience === "PAPER_REVIEWER") return [fullPaper];
+  if (track === "POSTGRADUATE") return [slides];
+  if (track === "UNDERGRADUATE") return [video];
+  return [video, slides];
 }
 
 export function judgeName(judge: SerializedUser | undefined, fallback: string) {
@@ -351,6 +362,8 @@ type JudgeAssignmentsDataTableProps = {
   /** Judges are offered only for roles held in this competition. */
   competitionId: string | null;
   documentColumns: AssignmentDocumentColumn[];
+  /** Track this leader manages. Null covers both streams. */
+  educationLevel?: EducationLevel | null;
   judgingDueDate?: string | null;
   busyKey?: string | null;
   reminding?: boolean;
@@ -375,6 +388,7 @@ export function JudgeAssignmentsDataTable({
   categories: categoryCatalog,
   competitionId,
   documentColumns,
+  educationLevel = null,
   judgingDueDate = null,
   busyKey,
   reminding = false,
@@ -452,7 +466,11 @@ export function JudgeAssignmentsDataTable({
         }
         if (
           assignmentFilter.size &&
-          !assignmentFilter.has(assignments.length ? "ASSIGNED" : "UNASSIGNED")
+          !assignmentFilter.has(
+            activeAssignments(assignments).length >= REQUIRED_ASSIGNMENTS
+              ? "ASSIGNED"
+              : "UNASSIGNED"
+          )
         ) {
           return false;
         }
@@ -465,6 +483,7 @@ export function JudgeAssignmentsDataTable({
         return [
           registration.registration_number,
           registration.project_title,
+          registration.project_abstract,
           registration.participant_name,
           registration.institution_name,
           registration.category_name,
@@ -495,144 +514,172 @@ export function JudgeAssignmentsDataTable({
   const peopleLabel = paper ? "Reviewers" : "Judges";
   const assignLabel = paper ? "Assign reviewers" : "Assign judges";
 
+  const showTitle = !paper;
+  const documentSlots = leaderDocumentColumns(
+    audience,
+    educationLevel,
+    documentColumns
+  );
+  const slotLabel = paper ? "Reviewer" : "Judge";
+
   const columns = React.useMemo(
     () =>
       columnHelper.columns([
-        columnHelper.display({
-          id: "index",
-          header: "#",
-          enableSorting: false,
-          enableHiding: false,
-          cell: ({ row }) => (
-            <span className="tabular-nums text-muted-foreground">
-              {pagination.pageIndex * pagination.pageSize + row.index + 1}
-            </span>
-          ),
-        }),
         columnHelper.accessor((row) => row.registration.registration_number, {
           id: "registration",
           header: "Registration",
-          cell: ({ row }) => (
-            <div className="flex max-w-72 flex-col gap-0.5">
-              <span className="font-medium">
-                {row.original.registration.registration_number}
-              </span>
-              <span className="text-muted-foreground truncate text-xs">
-                {row.original.registration.project_title}
-              </span>
-            </div>
-          ),
           enableHiding: false,
-        }),
-        columnHelper.accessor((row) => row.registration.participant_name, {
-          id: "participant",
-          header: "Participant",
           cell: ({ row }) => (
-            <div className="flex flex-col gap-0.5">
-              <span>{row.original.registration.participant_name}</span>
-              <span className="text-muted-foreground text-xs">
-                {row.original.registration.institution_name}
-              </span>
-            </div>
-          ),
-        }),
-        columnHelper.accessor((row) => row.registration.category_name, {
-          id: "category",
-          header: "Category",
-          cell: ({ row }) => (
-            <span className="text-sm">
-              {row.original.registration.category_name || "—"}
+            <span className="font-medium whitespace-nowrap">
+              {row.original.registration.registration_number}
             </span>
           ),
         }),
-        columnHelper.accessor((row) => judgingProgress(row.assignments), {
-          id: "status",
-          header: "Status",
-          cell: ({ row }) => {
-            const progress = judgingProgress(row.original.assignments);
-            return (
-              <Badge
-                variant={judgingProgressVariant(progress)}
-                className="px-1.5"
-              >
-                {JUDGING_PROGRESS_LABELS[progress]}
-              </Badge>
-            );
-          },
-        }),
-        columnHelper.accessor((row) => row.registration.payment_status ?? "", {
-          id: "payment",
-          header: () => <div className="w-full text-center">Payment</div>,
-          cell: ({ row }) => {
-            const status = row.original.registration.payment_status;
-            return (
-              <div className="flex justify-center">
-                {status ? (
-                  <Badge
-                    variant={paymentStatusVariant(status)}
-                    className="justify-center px-1.5"
+        ...(showTitle
+          ? [
+              columnHelper.accessor((row) => row.registration.project_title, {
+                id: "title",
+                header: "Title",
+                cell: ({ row }) => (
+                  <span
+                    className="block max-w-64 truncate"
+                    title={row.original.registration.project_title}
                   >
-                    {PAYMENT_STATUS_LABELS[status]}
-                  </Badge>
-                ) : (
-                  <span className="text-muted-foreground text-sm">
-                    No payment
+                    {row.original.registration.project_title}
                   </span>
-                )}
-              </div>
-            );
-          },
-        }),
-        ...documentColumns.map((column) =>
-          columnHelper.accessor(
-            (row) =>
-              documentUrlForColumn(row.registration.documents, column) ?? "",
-            {
-              id: `document:${column.key}`,
-              header: () => (
-                <div className="w-full text-center">{column.name}</div>
+                ),
+              }),
+            ]
+          : []),
+        ...(!paper
+          ? [
+              columnHelper.accessor(
+                (row) => row.registration.category_name,
+                {
+                  id: "category",
+                  header: "Category",
+                  cell: ({ row }) => (
+                    <span
+                      className="block max-w-40 truncate text-sm"
+                      title={row.original.registration.category_name}
+                    >
+                      {row.original.registration.category_name || "—"}
+                    </span>
+                  ),
+                }
               ),
-              cell: ({ row }) => (
-                <div className="flex justify-center">
-                  {documentStatusBadge({
+            ]
+          : []),
+        columnHelper.accessor((row) => row.registration.project_abstract, {
+          id: "abstract",
+          header: "Abstract",
+          cell: ({ row }) => (
+            <p
+              className="line-clamp-2 max-w-64 text-sm"
+              title={row.original.registration.project_abstract}
+            >
+              {row.original.registration.project_abstract}
+            </p>
+          ),
+        }),
+        ...documentSlots.map((column, index) =>
+          columnHelper.display({
+            id: column ? `document:${column.key}` : `document-missing:${index}`,
+            header: () => (
+              <div className="w-full text-center">
+                {column?.name ?? (paper ? "Full paper" : "Document")}
+              </div>
+            ),
+            cell: ({ row }) => (
+              <div className="flex justify-center">
+                {column ? (
+                  documentStatusBadge({
                     url: documentUrlForColumn(
                       row.original.registration.documents,
                       column
                     ),
                     label: `${column.name} for ${row.original.registration.registration_number}`,
-                  })}
-                </div>
-              ),
-            }
-          )
+                  })
+                ) : (
+                  <span className="text-muted-foreground text-sm">—</span>
+                )}
+              </div>
+            ),
+          })
         ),
-        columnHelper.accessor((row) => row.registration.created_at, {
-          id: "submitted",
-          header: "Submitted",
-          cell: ({ row }) => (
-            <span className="text-muted-foreground text-sm">
-              {formatDate(row.original.registration.created_at)}
-            </span>
-          ),
-        }),
-        columnHelper.accessor((row) => row.assignments.length, {
+        ...(paper
+          ? [
+              columnHelper.accessor(
+                (row) => row.registration.category_name,
+                {
+                  id: "category",
+                  header: "Category",
+                  cell: ({ row }) => (
+                    <span
+                      className="block max-w-40 truncate text-sm"
+                      title={row.original.registration.category_name}
+                    >
+                      {row.original.registration.category_name || "—"}
+                    </span>
+                  ),
+                }
+              ),
+            ]
+          : []),
+        columnHelper.accessor(
+          (row) => activeAssignments(row.assignments).length,
+          {
           id: "assigned to",
           header: "Assigned to",
           enableHiding: false,
           cell: ({ row }) => {
             const { registration, assignments } = row.original;
+            const filled = activeAssignments(assignments);
+            const slotCount = Math.max(REQUIRED_ASSIGNMENTS, filled.length);
+            const declined = assignments.filter(
+              (item) => item.status === "REJECTED"
+            );
             return (
-              <div className="flex flex-wrap items-center gap-1">
-                {assignments.map((item) => (
-                  <Badge
-                    key={item._id}
-                    variant={assignmentStatusVariant(item.status)}
-                    className="px-1.5"
-                    title={item.status}
-                  >
-                    {judgeName(judgesById.get(item.judge_id), item.judge_id)}
-                  </Badge>
-                ))}
+              <div className="flex min-w-52 flex-col gap-1">
+                {Array.from({ length: slotCount }, (_, index) => {
+                  const item = filled[index];
+                  return (
+                    <div
+                      key={item?._id ?? `empty-${index}`}
+                      className="flex items-center gap-2"
+                    >
+                      <span className="w-20 shrink-0 text-xs text-muted-foreground">
+                        {slotLabel} {index + 1}
+                      </span>
+                      {item ? (
+                        <Badge
+                          variant={assignmentStatusVariant(item.status)}
+                          className="max-w-40 truncate px-1.5"
+                          title={item.status}
+                        >
+                          {judgeName(
+                            judgesById.get(item.judge_id),
+                            item.judge_id
+                          )}
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="px-1.5">
+                          Not assigned
+                        </Badge>
+                      )}
+                    </div>
+                  );
+                })}
+                {declined.length > 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    Declined:{" "}
+                    {declined
+                      .map((item) =>
+                        judgeName(judgesById.get(item.judge_id), item.judge_id)
+                      )
+                      .join(", ")}
+                  </p>
+                ) : null}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -641,7 +688,7 @@ export function JudgeAssignmentsDataTable({
                       className="text-muted-foreground h-7 px-2"
                     >
                       <IconUserPlus />
-                      {assignments.length === 0 ? "Assign" : null}
+                      {filled.length < REQUIRED_ASSIGNMENTS ? "Assign" : null}
                       <span className="sr-only">
                         {assignLabel} to {registration.registration_number}
                       </span>
@@ -744,15 +791,14 @@ export function JudgeAssignmentsDataTable({
       assignLabel,
       busyKey,
       categoryNameById,
-      competitionId,
+      documentSlots,
       judges,
       judgesById,
+      onToggleJudge,
       paper,
       peopleLabel,
-      documentColumns,
-      onToggleJudge,
-      pagination.pageIndex,
-      pagination.pageSize,
+      showTitle,
+      slotLabel,
     ]
   );
 
@@ -772,7 +818,7 @@ export function JudgeAssignmentsDataTable({
   });
 
   const unassignedCount = data.filter(
-    (row) => row.assignments.length === 0
+    (row) => activeAssignments(row.assignments).length < REQUIRED_ASSIGNMENTS
   ).length;
 
   return (
@@ -910,11 +956,11 @@ export function JudgeAssignmentsDataTable({
                 >
                   {value === "ASSIGNED"
                     ? paper
-                      ? "Has reviewers"
-                      : "Has judges"
+                      ? "Has 2 reviewers"
+                      : "Has 2 judges"
                     : paper
-                      ? "No reviewers yet"
-                      : "No judges yet"}
+                      ? "Fewer than 2 reviewers"
+                      : "Fewer than 2 judges"}
                 </DropdownMenuCheckboxItem>
               ))}
               {activeFilterCount ? (
@@ -1017,7 +1063,7 @@ export function JudgeAssignmentsDataTable({
             ) : null}
             <span className="text-muted-foreground hidden text-sm lg:inline">
               {data.length} registration{data.length === 1 ? "" : "s"} ·{" "}
-              {unassignedCount} unassigned
+              {unassignedCount} without 2 {paper ? "reviewers" : "judges"}
             </span>
           </div>
           <div className="flex w-full items-center gap-8 lg:w-fit">

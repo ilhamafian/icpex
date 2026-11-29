@@ -19,6 +19,7 @@ import {
   JudgeAssignmentsDataTable,
   type JudgeAssignmentRow,
 } from "@/components/judge-assignments-data-table";
+import type { EducationLevel } from "@/schemas/educationLevel";
 import type { ScoringAudience } from "@/schemas/scoringAudience";
 import { scoringAudienceOf } from "@/schemas/scoringAudience";
 import type { SerializedUser } from "@/types/user";
@@ -46,6 +47,7 @@ export function JudgeAssignmentsManager({
   competitionId,
   registrations,
   documentColumns,
+  educationLevel = null,
   judgingDueDate = null,
 }: {
   initialAssignments: SerializedJudgeAssignment[];
@@ -55,6 +57,8 @@ export function JudgeAssignmentsManager({
   competitionId: string | null;
   registrations: AssignmentRegistrationOption[];
   documentColumns: AssignmentDocumentColumn[];
+  /** Track this leader manages. Null covers both streams. */
+  educationLevel?: EducationLevel | null;
   judgingDueDate?: string | null;
 }) {
   const [audience, setAudience] = useState<ScoringAudience>(
@@ -237,6 +241,7 @@ export function JudgeAssignmentsManager({
         categories={categories}
         competitionId={competitionId}
         documentColumns={documentColumns}
+        educationLevel={educationLevel}
         judgingDueDate={judgingDueDate}
         busyKey={busyKey}
         reminding={reminding}
