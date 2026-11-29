@@ -25,7 +25,7 @@ export const WHY_JOIN = [
   },
 ] as const;
 
-export const DATES = [
+const SHARED_DATES = [
   {
     date: "1 DEC 2026",
     title: "Registration Opens",
@@ -41,16 +41,32 @@ export const DATES = [
     title: "Payment & Submission Deadline",
     detail: "Payment, project videos and optional full papers.",
   },
+] as const;
+
+const RESULTS_DATE = {
+  date: "31 MAR 2027",
+  title: "Results Announcement",
+  detail: "Competition winners announced.",
+} as const;
+
+export const UG_DATES = [
+  ...SHARED_DATES,
+  {
+    date: "14–26 MAR 2027",
+    title: "Judging Period",
+    detail: "Jury assessment of submitted projects.",
+  },
+  RESULTS_DATE,
+] as const;
+
+export const PG_DATES = [
+  ...SHARED_DATES,
   {
     date: "24–25 MAR 2027",
     title: "5MT Presentation (Postgraduate only)",
     detail: "Online presentation.",
   },
-  {
-    date: "31 MAR 2027",
-    title: "Results Announcement",
-    detail: "Competition winners announced.",
-  },
+  RESULTS_DATE,
 ] as const;
 
 export const UG_TRACKS = [

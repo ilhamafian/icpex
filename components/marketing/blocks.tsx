@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { DATES } from "@/components/marketing/content";
+import { PG_DATES, UG_DATES } from "@/components/marketing/content";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
 
 export const cardGlassClass =
@@ -211,31 +211,51 @@ export function RulesSection({
   );
 }
 
+function DateGroup({
+  title,
+  dates,
+}: {
+  title: string;
+  dates: readonly { date: string; title: string; detail: string }[];
+}) {
+  return (
+    <div>
+      <h3 className="mb-4 text-xl font-bold tracking-tight text-[#e8b84a] sm:text-2xl">
+        {title}
+      </h3>
+      <LiquidGlass
+        tint={0}
+        radius={32}
+        className={cardGlassClass}
+        style={cardGlassStyle}
+        contentClassName="px-5 py-6 sm:px-8 sm:py-8"
+      >
+        <ul className="flex flex-col gap-5">
+          {dates.map((item) => (
+            <li
+              key={item.title}
+              className="grid items-start gap-1 lg:grid-cols-[11rem_minmax(0,1.1fr)_minmax(0,1.2fr)] lg:items-center lg:gap-6"
+            >
+              <p className="flex items-center gap-3 text-sm font-bold tracking-wide text-[#e8b84a] uppercase">
+                <span className="size-2.5 shrink-0 bg-[#e8b84a]" aria-hidden />
+                {item.date}
+              </p>
+              <p className="font-semibold">{item.title}</p>
+              <p className="text-sm text-white/75 sm:text-base">{item.detail}</p>
+            </li>
+          ))}
+        </ul>
+      </LiquidGlass>
+    </div>
+  );
+}
+
 export function DatesList() {
   return (
-    <LiquidGlass
-      tint={0}
-      radius={32}
-      className={cardGlassClass}
-      style={cardGlassStyle}
-      contentClassName="px-5 py-6 sm:px-8 sm:py-8"
-    >
-      <ul className="flex flex-col gap-5">
-        {DATES.map((item) => (
-          <li
-            key={item.title}
-            className="grid items-start gap-1 lg:grid-cols-[11rem_minmax(0,1.1fr)_minmax(0,1.2fr)] lg:items-center lg:gap-6"
-          >
-            <p className="flex items-center gap-3 text-sm font-bold tracking-wide text-[#e8b84a] uppercase">
-              <span className="size-2.5 shrink-0 bg-[#e8b84a]" aria-hidden />
-              {item.date}
-            </p>
-            <p className="font-semibold">{item.title}</p>
-            <p className="text-sm text-white/75 sm:text-base">{item.detail}</p>
-          </li>
-        ))}
-      </ul>
-    </LiquidGlass>
+    <div className="flex flex-col gap-10">
+      <DateGroup title="Undergraduate" dates={UG_DATES} />
+      <DateGroup title="Postgraduate" dates={PG_DATES} />
+    </div>
   );
 }
 

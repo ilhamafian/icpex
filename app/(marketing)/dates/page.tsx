@@ -4,7 +4,8 @@ import { ContentPage, DatesList } from "@/components/marketing/blocks";
 
 export const metadata: Metadata = {
   title: "Important Dates",
-  description: "Key dates for I-CRIVE 2027 registration, judging and the closing ceremony.",
+  description:
+    "Important dates for the I-CRIVE 2027 undergraduate and postgraduate competitions.",
 };
 
 export default function DatesPage() {
