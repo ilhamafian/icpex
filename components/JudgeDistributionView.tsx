@@ -85,10 +85,36 @@ const features = tableFeatures({
   sortedRowModel: createSortedRowModel(),
 });
 
-const columnHelper = createColumnHelper<
-  typeof features,
-  JudgeDistributionRow
->();
+type DistributionLine = {
+  id: string;
+  judge: JudgeDistributionRow;
+  category_name: string;
+  project_title: string;
+  /** Present once the judge has submitted a score. */
+  marks: number | null;
+  complete: boolean;
+};
+
+const columnHelper = createColumnHelper<typeof features, DistributionLine>();
+
+function assignmentLines(rows: JudgeDistributionRow[]): DistributionLine[] {
+  const lines: DistributionLine[] = [];
+  for (const judge of rows) {
+    for (const participant of judge.participants) {
+      if (participant.status === "REJECTED") continue;
+      const complete = participant.submitted;
+      lines.push({
+        id: `${judge.judge_id}:${participant.registration_number}`,
+        judge,
+        category_name: participant.category_name,
+        project_title: participant.project_title,
+        marks: complete ? participant.total_score : null,
+        complete,
+      });
+    }
+  }
+  return lines;
+}
 
 const chartConfig = {
   participants: {
@@ -97,23 +123,23 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-type View = "all" | "assigned" | "idle";
+type View = "all" | "complete" | "incomplete";
 
 const VIEWS: {
   value: View;
   label: string;
-  match: (row: JudgeDistributionRow) => boolean;
+  match: (line: DistributionLine) => boolean;
 }[] = [
   { value: "all", label: "All", match: () => true },
   {
-    value: "assigned",
-    label: "Has participants",
-    match: (row) => row.participant_count > 0,
+    value: "complete",
+    label: "Complete",
+    match: (line) => line.complete,
   },
   {
-    value: "idle",
-    label: "No participants",
-    match: (row) => row.participant_count === 0,
+    value: "incomplete",
+    label: "Incomplete",
+    match: (line) => !line.complete,
   },
 ];
 
@@ -443,70 +469,68 @@ function ParticipantLine({
   );
 }
 
-function CountCell({ value }: { value: number }) {
-  return (
-    <div className="text-right tabular-nums">
-      {value === 0 ? (
-        <span className="text-muted-foreground">0</span>
-      ) : (
-        value.toLocaleString()
-      )}
-    </div>
-  );
-}
-
-function createColumns(
-  pageIndex: number,
-  pageSize: number,
-  nameHeader: string
-) {
+function createColumns(nameHeader: string) {
   return columnHelper.columns([
-    columnHelper.display({
-      id: "index",
-      header: "#",
-      enableSorting: false,
-      enableHiding: false,
-      cell: ({ row }) => (
-        <span className="tabular-nums text-muted-foreground">
-          {pageIndex * pageSize + row.index + 1}
-        </span>
-      ),
-    }),
-    columnHelper.accessor("name", {
+    columnHelper.accessor((line) => line.judge.name, {
       id: "judge",
       header: nameHeader,
       enableHiding: false,
-      cell: ({ row }) => <JudgeDrawer item={row.original} />,
+      cell: ({ row }) => <JudgeDrawer item={row.original.judge} />,
     }),
-    columnHelper.accessor("institution", {
+    columnHelper.accessor((line) => line.judge.institution, {
+      id: "institution",
       header: "Institution",
       cell: ({ row }) => (
         <span
           className="block max-w-48 truncate text-sm"
-          title={row.original.institution}
+          title={row.original.judge.institution}
         >
-          {row.original.institution || "—"}
+          {row.original.judge.institution || "—"}
         </span>
       ),
     }),
-    columnHelper.accessor("participant_count", {
-      id: "participants",
-      header: () => <div className="w-full text-right">Participants</div>,
+    columnHelper.accessor("category_name", {
+      id: "category",
+      header: "Category",
       cell: ({ row }) => (
-        <div className="text-right font-medium tabular-nums">
-          {row.original.participant_count.toLocaleString()}
-        </div>
+        <span
+          className="block max-w-40 truncate"
+          title={row.original.category_name}
+        >
+          {row.original.category_name || "—"}
+        </span>
       ),
     }),
-    columnHelper.accessor("scored_count", {
-      id: "scored",
-      header: () => <div className="w-full text-right">Scored</div>,
-      cell: ({ row }) => <CountCell value={row.original.scored_count} />,
+    columnHelper.accessor("project_title", {
+      id: "title",
+      header: "Project title",
+      cell: ({ row }) => (
+        <span
+          className="block max-w-64 truncate"
+          title={row.original.project_title}
+        >
+          {row.original.project_title || "Untitled project"}
+        </span>
+      ),
     }),
-    columnHelper.accessor("awaiting_count", {
-      id: "awaiting",
-      header: () => <div className="w-full text-right">Awaiting</div>,
-      cell: ({ row }) => <CountCell value={row.original.awaiting_count} />,
+    columnHelper.accessor((line) => line.marks ?? -1, {
+      id: "marks",
+      header: "Marks score",
+      cell: ({ row }) => (
+        <span className="tabular-nums">
+          {row.original.marks === null ? "—" : formatScore(row.original.marks)}
+        </span>
+      ),
+    }),
+    columnHelper.accessor((line) => (line.complete ? "Complete" : "Incomplete"), {
+      id: "status",
+      header: "Status",
+      cell: ({ row }) =>
+        row.original.complete ? (
+          <Badge>Complete</Badge>
+        ) : (
+          <Badge variant="outline">Incomplete</Badge>
+        ),
     }),
   ]);
 }
@@ -525,51 +549,46 @@ export function JudgeDistributionView({
   const [columnVisibility, setColumnVisibility] =
     React.useState<ColumnVisibilityState>({});
   const [sorting, setSorting] = React.useState<SortingState>([
-    { id: "participants", desc: true },
+    { id: "judge", desc: false },
   ]);
   const [pagination, setPagination] = React.useState({
     pageIndex: 0,
     pageSize: 10,
   });
 
+  const lines = React.useMemo(() => assignmentLines(rows), [rows]);
+
   const counts = React.useMemo(
     () =>
       Object.fromEntries(
-        VIEWS.map((item) => [item.value, rows.filter(item.match).length])
+        VIEWS.map((item) => [item.value, lines.filter(item.match).length])
       ) as Record<View, number>,
-    [rows]
+    [lines]
   );
 
   const filtered = React.useMemo(() => {
     const match = VIEWS.find((item) => item.value === view)!.match;
     const needle = query.trim().toLowerCase();
-    return rows.filter(
-      (row) =>
-        match(row) &&
+    return lines.filter(
+      (line) =>
+        match(line) &&
         (!needle ||
           [
-            row.name,
-            row.email,
-            row.institution,
-            ...row.participants.flatMap((participant) => [
-              participant.registration_number,
-              participant.participant_name,
-              participant.project_title,
-            ]),
+            line.judge.name,
+            line.judge.email,
+            line.judge.institution,
+            line.category_name,
+            line.project_title,
           ].some((value) => value.toLowerCase().includes(needle)))
     );
-  }, [rows, view, query]);
+  }, [lines, view, query]);
 
   const audience = useScoringAudience();
   const paper = audience === "PAPER_REVIEWER";
+  const nameHeader = paper ? "Reviewer name" : "Judge name";
   const columns = React.useMemo(
-    () =>
-      createColumns(
-        pagination.pageIndex,
-        pagination.pageSize,
-        paper ? "Reviewer" : "Judge"
-      ),
-    [pagination.pageIndex, pagination.pageSize, paper]
+    () => createColumns(nameHeader),
+    [nameHeader]
   );
 
   const table = useTable({
@@ -577,7 +596,7 @@ export function JudgeDistributionView({
     data: filtered,
     columns,
     state: { sorting, columnVisibility, pagination },
-    getRowId: (row) => row.judge_id,
+    getRowId: (row) => row.id,
     onSortingChange: setSorting,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
@@ -650,8 +669,8 @@ export function JudgeDistributionView({
                   setQuery(event.target.value);
                   table.setPageIndex(0);
                 }}
-                placeholder={paper ? "Search reviewers" : "Search judges"}
-                aria-label={paper ? "Search reviewers" : "Search judges"}
+                placeholder="Search assignments"
+                aria-label="Search assignments"
                 className="h-8 w-48 pl-8 lg:w-64"
               />
             </div>
@@ -675,13 +694,22 @@ export function JudgeDistributionView({
                   .map((column) => (
                     <DropdownMenuCheckboxItem
                       key={column.id}
-                      className="capitalize"
                       checked={column.getIsVisible()}
                       onCheckedChange={(value) =>
                         column.toggleVisibility(!!value)
                       }
                     >
-                      {column.id}
+                      {column.id === "judge"
+                        ? nameHeader
+                        : column.id === "institution"
+                          ? "Institution"
+                          : column.id === "category"
+                            ? "Category"
+                            : column.id === "title"
+                              ? "Project title"
+                              : column.id === "marks"
+                                ? "Marks score"
+                                : "Status"}
                     </DropdownMenuCheckboxItem>
                   ))}
               </DropdownMenuContent>
@@ -721,13 +749,11 @@ export function JudgeDistributionView({
                       colSpan={columns.length}
                       className="h-24 text-center"
                     >
-                      {rows.length === 0
+                      {lines.length === 0
                         ? paper
-                          ? "No reviewers on this track yet."
-                          : "No judges on this track yet."
-                        : paper
-                          ? "No reviewers match this view."
-                          : "No judges match this view."}
+                          ? "No reviewer assignments on this track yet."
+                          : "No judge assignments on this track yet."
+                        : "No assignments match this view."}
                     </TableCell>
                   </TableRow>
                 )}
@@ -737,8 +763,8 @@ export function JudgeDistributionView({
           <PortalTableFooter
             id="distribution-rows-per-page"
             filteredCount={filtered.length}
-            totalCount={rows.length}
-            noun={paper ? "reviewer" : "judge"}
+            totalCount={lines.length}
+            noun="assignment"
             pageIndex={table.state.pagination.pageIndex}
             pageSize={table.state.pagination.pageSize}
             pageCount={table.getPageCount()}
