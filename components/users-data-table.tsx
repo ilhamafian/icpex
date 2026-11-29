@@ -74,7 +74,8 @@ import {
 import {
   educationLevelForRole,
   isGlobalRole,
-  isScoringRole,
+  isPaperReviewerRole,
+  isScoringJudgeRole,
   USER_ROLE_LABELS,
 } from "@/schemas/userRole";
 import type { SerializedUser } from "@/types/user";
@@ -121,8 +122,8 @@ const STATUS_ORDER: Record<UserStatus, number> = {
   DISABLED: 3,
 };
 
-function registrationLink(role: UserRole) {
-  const url = new URL("/call-for-jury", window.location.origin);
+function registrationLink(role: UserRole, path: string) {
+  const url = new URL(path, window.location.origin);
   const level = educationLevelForRole(role);
   if (level === "UNDERGRADUATE") url.searchParams.set("track", "undergraduate");
   if (level === "POSTGRADUATE") url.searchParams.set("track", "postgraduate");
@@ -227,9 +228,12 @@ export function UsersDataTable({
     pageSize: 10,
   });
   const [query, setQuery] = React.useState("");
-  const [copiedLink, setCopiedLink] = React.useState(false);
-  const canShareRegistration = assignableRoles.some((role) =>
-    isScoringRole(role)
+  const [copiedLink, setCopiedLink] = React.useState<"jury" | "reviewer" | null>(
+    null
+  );
+  const canShareJury = assignableRoles.some((role) => isScoringJudgeRole(role));
+  const canShareReviewer = assignableRoles.some((role) =>
+    isPaperReviewerRole(role)
   );
   const [statusFilter, setStatusFilter] = React.useState<Set<UserStatus>>(
     () => new Set()
@@ -679,25 +683,54 @@ export function UsersDataTable({
                 ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          {canShareRegistration ? (
+          {canShareJury ? (
             <Button
               variant="outline"
               size="sm"
               onClick={async () => {
                 try {
-                  await navigator.clipboard.writeText(registrationLink(actorRole));
-                  setCopiedLink(true);
-                  window.setTimeout(() => setCopiedLink(false), 2000);
+                  await navigator.clipboard.writeText(
+                    registrationLink(actorRole, "/call-for-jury")
+                  );
+                  setCopiedLink("jury");
+                  window.setTimeout(() => setCopiedLink(null), 2000);
                 } catch {
-                  setCopiedLink(false);
+                  setCopiedLink(null);
                 }
               }}
             >
               <IconCopy />
               <span className="hidden lg:inline">
-                {copiedLink ? "Copied" : "Copy registration link"}
+                {copiedLink === "jury" ? "Copied" : "Copy jury link"}
               </span>
-              <span className="lg:hidden">{copiedLink ? "Copied" : "Copy link"}</span>
+              <span className="lg:hidden">
+                {copiedLink === "jury" ? "Copied" : "Jury link"}
+              </span>
+            </Button>
+          ) : null}
+          {canShareReviewer ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(
+                    registrationLink(actorRole, "/call-for-reviewers")
+                  );
+                  setCopiedLink("reviewer");
+                  window.setTimeout(() => setCopiedLink(null), 2000);
+                } catch {
+                  setCopiedLink(null);
+                }
+              }}
+            >
+              <IconCopy />
+              <span className="hidden lg:inline">
+                {copiedLink === "reviewer" ? "Copied" : "Copy reviewer link"}
+              </span>
+              <span className="lg:hidden">
+                {copiedLink === "reviewer" ? "Copied" : "Reviewer link"}
+              </span>
             </Button>
           ) : null}
           <Button variant="outline" size="sm" onClick={onAddUser}>

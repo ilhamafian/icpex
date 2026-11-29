@@ -69,15 +69,16 @@ function issuesToErrors(issues: { path: PropertyKey[]; message: string }[]) {
 }
 
 export function JudgeApplicationForm({
+  kind,
   tracks,
   lockedTrack,
   categories,
 }: {
+  kind: JudgeApplicationKind;
   tracks: EducationLevel[];
   lockedTrack: boolean;
   categories: JuryCategoryOption[];
 }) {
-  const [kind, setKind] = useState<JudgeApplicationKind>("JUDGE");
   const [level, setLevel] = useState<EducationLevel>(tracks[0] ?? "UNDERGRADUATE");
   const [title, setTitle] = useState("");
   const [name, setName] = useState("");
@@ -229,37 +230,6 @@ export function JudgeApplicationForm({
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto flex max-w-2xl flex-col gap-4">
-      <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-medium">I am applying as</legend>
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              ["JUDGE", "Judge"],
-              ["REVIEWER", "Paper reviewer"],
-            ] as const
-          ).map(([value, label]) => (
-            <label
-              key={value}
-              className={`inline-flex cursor-pointer items-center rounded-full border px-4 py-2 text-sm font-medium ${
-                kind === value
-                  ? "border-[#e8b84a] bg-[#e8b84a] text-[#1a1408]"
-                  : "border-white/20 text-white"
-              }`}
-            >
-              <input
-                type="radio"
-                name="application-kind"
-                value={value}
-                checked={kind === value}
-                onChange={() => setKind(value)}
-                className="sr-only"
-              />
-              {label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
       {tracks.length > 1 && !lockedTrack ? (
         <Field id="application-track" label="Track" error={errors.education_level}>
           <select

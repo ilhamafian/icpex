@@ -26,6 +26,7 @@ const CATEGORIES = [
 
 const MORE = [
   { href: "/call-for-jury", label: "Call for Jury" },
+  { href: "/call-for-reviewers", label: "Call for Reviewers" },
   { href: "/publications", label: "Publication Opportunities" },
   { href: "/guidelines", label: "Guidelines" },
   { href: "/awards", label: "Awards" },

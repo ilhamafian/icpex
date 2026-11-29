@@ -3,7 +3,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { DatesList, SectionHeading } from "@/components/marketing/blocks";
-import { CallForJurySection } from "@/components/marketing/CallForJurySection";
+import {
+  CallForJurySection,
+  CallForReviewersSection,
+} from "@/components/marketing/CallForJurySection";
 import { WHY_JOIN } from "@/components/marketing/content";
 import { Rise } from "@/components/marketing/Rise";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
@@ -156,6 +159,10 @@ export default function HomePage() {
 
       <div data-ring-section>
         <CallForJurySection />
+      </div>
+
+      <div data-ring-section>
+        <CallForReviewersSection />
       </div>
 
       <section data-ring-section className="mx-auto w-full max-w-6xl px-6 py-20">
