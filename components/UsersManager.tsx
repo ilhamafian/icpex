@@ -586,7 +586,7 @@ function ApplicationDetails({
   const rows: [string, string][] = [
     ["Name", `${application.title} ${user.name ?? ""}`.trim()],
     ["Email", user.email],
-    ["Applying as", application.kind === "JUDGE" ? "Judge" : "Paper reviewer"],
+    ["Applying as", application.kind === "JUDGE" ? "Judge" : "Reviewer"],
     ["Role", user.roles.map((grant) => USER_ROLE_LABELS[grant.role]).join(", ")],
     ["Organisation", user.judge_profile?.institution.name ?? "—"],
     ["Country", user.judge_profile?.institution.country ?? "—"],

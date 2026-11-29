@@ -331,7 +331,7 @@ export function JudgingCriteriaManager({
           </h2>
           <p className="text-sm text-muted-foreground">
             {audience === "PAPER_REVIEWER"
-              ? "Define the paper-reviewer rubrics for this education track. Component weights inside a rubric add up to 100%. Paper reviewers score every rubric in this set, and the total is the average of those rubric scores."
+              ? "Define the reviewer rubrics for this education track. Component weights inside a rubric add up to 100%. Reviewers score every rubric in this set, and the total is the average of those rubric scores."
               : "Define the rubrics for this education track. Component weights inside a rubric add up to 100%. Judges score every rubric, and the total is the average of those rubric scores."}
           </p>
         </div>
@@ -393,7 +393,7 @@ export function JudgingCriteriaManager({
                           : ready
                             ? "Weights add up to 100%."
                             : audience === "PAPER_REVIEWER"
-                              ? `Weights add up to ${total}%. They must add up to 100% before paper reviewers can score.`
+                              ? `Weights add up to ${total}%. They must add up to 100% before reviewers can score.`
                               : `Weights add up to ${total}%. They must add up to 100% before judges can score.`}
                       </CardDescription>
                     </div>

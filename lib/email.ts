@@ -415,7 +415,7 @@ function isJudgeInviteRole(role: UserRole) {
 
 function scoringLetterTitle(role: UserRole) {
   if (role === "REVIEWER_LEADER") return "Reviewer Leader";
-  return isPaperReviewerRole(role) ? "Paper Reviewer" : "Judge";
+  return isPaperReviewerRole(role) ? "Reviewer" : "Judge";
 }
 
 function judgeCategory(role: UserRole, copy: CompetitionEmailCopy) {
@@ -554,7 +554,7 @@ export async function sendJudgeApplicationReceivedEmail(options: {
   role: UserRole;
   copy: CompetitionEmailCopy;
 }) {
-  const roleTitle = isPaperReviewerRole(options.role) ? "paper reviewer" : "judge";
+  const roleTitle = isPaperReviewerRole(options.role) ? "reviewer" : "judge";
   const greet = greeting(options.name);
   const opening = `Thank you for applying to serve as a ${roleTitle} for the ${themedCompetition(options.copy)}.`;
   const next =

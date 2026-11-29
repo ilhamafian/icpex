@@ -9,7 +9,7 @@ import {
   type UserRole,
 } from "@/schemas/userRole";
 
-/** Dashboard judge counts. Paper reviewers are a separate pool. */
+/** Dashboard judge counts. Reviewers are a separate pool. */
 export const JUDGE_ROLES: UserRole[] = [...SCORING_JUDGE_ROLES];
 
 export async function requireSession(
@@ -33,7 +33,7 @@ export async function requireAdminSession(): Promise<SessionPayload | null> {
   return requireSession(ADMIN_ROLES);
 }
 
-/** Scoring judge or paper reviewer for the active education track. */
+/** Scoring judge or reviewer for the active education track. */
 export async function requireJudgeSession(): Promise<SessionPayload | null> {
   return requireSession(SCORING_ROLES);
 }

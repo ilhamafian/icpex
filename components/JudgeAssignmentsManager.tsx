@@ -107,13 +107,13 @@ export function JudgeAssignmentsManager({
         );
         toast.success(
           audience === "PAPER_REVIEWER"
-            ? "Paper reviewer unassigned."
+            ? "Reviewer unassigned."
             : "Judge unassigned."
         );
       } catch {
         toast.error(
           audience === "PAPER_REVIEWER"
-            ? "Failed to unassign paper reviewer."
+            ? "Failed to unassign reviewer."
             : "Failed to unassign judge."
         );
       } finally {
@@ -169,7 +169,7 @@ export function JudgeAssignmentsManager({
       } catch {
         toast.error(
           audience === "PAPER_REVIEWER"
-            ? "Failed to assign paper reviewer."
+            ? "Failed to assign reviewer."
             : "Failed to assign judge."
         );
       } finally {
@@ -208,7 +208,7 @@ export function JudgeAssignmentsManager({
         return;
       }
       const people =
-        audience === "PAPER_REVIEWER" ? "paper reviewer" : "judge";
+        audience === "PAPER_REVIEWER" ? "reviewer" : "judge";
       toast.success(
         data.sent === data.total
           ? `Reminder sent to ${data.sent} ${people}${data.sent === 1 ? "" : "s"}.`
@@ -254,7 +254,7 @@ export function JudgeAssignmentsManager({
           <AlertDialogHeader>
             <AlertDialogTitle>
               {audience === "PAPER_REVIEWER"
-                ? "Unassign paper reviewer?"
+                ? "Unassign reviewer?"
                 : "Unassign judge?"}
             </AlertDialogTitle>
             <AlertDialogDescription>

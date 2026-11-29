@@ -51,7 +51,7 @@ export async function validateAssignmentRefs(input: {
     audience === "PAPER_REVIEWER"
       ? reviewerRoleForEducation(educationLevel)
       : judgeRoleForEducation(educationLevel);
-  const who = audience === "PAPER_REVIEWER" ? "Paper reviewer" : "Judge";
+  const who = audience === "PAPER_REVIEWER" ? "Reviewer" : "Judge";
   if (
     !hasGrant(
       judge.roles,

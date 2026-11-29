@@ -21,7 +21,7 @@ export default function CallForReviewersPage({
       eyebrow="Join the review panel"
       title="Call for Reviewers"
       lead="I-CRIVE 2027 invites subject experts to review papers for the Journal of Computing Technologies and Creative Content (JTeC)."
-      rulesTitle="Paper reviewers"
+      rulesTitle="Reviewers"
       rules={REVIEWER_CALL_RULES}
       formNote="Selected reviewers receive an official appointment letter."
     />

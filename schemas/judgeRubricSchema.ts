@@ -54,7 +54,7 @@ export const judgeRubricSchema = z.object({
   _id: objectIdSchema.optional(),
   competition_id: objectIdSchema,
   education_level: educationLevelSchema,
-  /** Rows saved before paper reviewers existed are judges. */
+  /** Rows saved before reviewers existed are judges. */
   audience: scoringAudienceSchema.default("JUDGE"),
   name: z.string().trim().min(1),
   sort_order: z.number().int().nonnegative(),

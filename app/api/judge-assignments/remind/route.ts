@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
         total: 0,
         message:
           audience === "PAPER_REVIEWER"
-            ? "Every assigned paper reviewer has already submitted their scores."
+            ? "Every assigned reviewer has already submitted their scores."
             : "Every assigned judge has already submitted their scores.",
       });
     }

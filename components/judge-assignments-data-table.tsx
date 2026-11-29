@@ -492,8 +492,8 @@ export function JudgeAssignmentsDataTable({
     categoryFilter.size;
 
   const paper = audience === "PAPER_REVIEWER";
-  const peopleLabel = paper ? "Paper reviewers" : "Judges";
-  const assignLabel = paper ? "Assign paper reviewers" : "Assign judges";
+  const peopleLabel = paper ? "Reviewers" : "Judges";
+  const assignLabel = paper ? "Assign reviewers" : "Assign judges";
 
   const columns = React.useMemo(
     () =>
@@ -661,7 +661,7 @@ export function JudgeAssignmentsDataTable({
                       if (options.length === 0) {
                         return (
                           <p className="text-muted-foreground px-3 pb-2 text-sm">
-                            {paper ? "No paper reviewers" : "No judges"}
+                            {paper ? "No reviewers" : "No judges"}
                           </p>
                         );
                       }
@@ -792,7 +792,7 @@ export function JudgeAssignmentsDataTable({
           ) : null}
           <p className="text-muted-foreground mt-2 text-sm">
             {paper
-              ? "Choose which paper reviewers review each registration. They score every paper-reviewer rubric for this track."
+              ? "Choose which reviewers review each registration. They score every reviewer rubric for this track."
               : "Choose which judges review each registration. They score every rubric for this track."}
           </p>
           <p className="text-muted-foreground text-sm">
@@ -810,7 +810,7 @@ export function JudgeAssignmentsDataTable({
               {reminding
                 ? "Sending…"
                 : paper
-                  ? "Remind unscored paper reviewers"
+                  ? "Remind unscored reviewers"
                   : "Remind unscored judges"}
             </Button>
           ) : null}
@@ -910,10 +910,10 @@ export function JudgeAssignmentsDataTable({
                 >
                   {value === "ASSIGNED"
                     ? paper
-                      ? "Has paper reviewers"
+                      ? "Has reviewers"
                       : "Has judges"
                     : paper
-                      ? "No paper reviewers yet"
+                      ? "No reviewers yet"
                       : "No judges yet"}
                 </DropdownMenuCheckboxItem>
               ))}
@@ -953,7 +953,7 @@ export function JudgeAssignmentsDataTable({
               {(Object.keys(SORT_OPTIONS) as SortOption[]).map((option) => (
                 <SelectItem key={option} value={option}>
                   {option === "fewestJudges" && paper
-                    ? "Fewest paper reviewers first"
+                    ? "Fewest reviewers first"
                     : SORT_OPTIONS[option]}
                 </SelectItem>
               ))}

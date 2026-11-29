@@ -208,7 +208,7 @@ function MarksSummary({ rows }: { rows: ParticipantMarkRow[] }) {
         </CardHeader>
         <CardFooter className="text-sm text-muted-foreground">
           {paper
-            ? "Every assigned paper reviewer has submitted"
+            ? "Every assigned reviewer has submitted"
             : "Every assigned judge has submitted"}
         </CardFooter>
       </Card>
@@ -232,7 +232,7 @@ function MarksSummary({ rows }: { rows: ParticipantMarkRow[] }) {
         </CardHeader>
         <CardFooter className="text-sm text-muted-foreground">
           {unassigned.toLocaleString()} with no active{" "}
-          {paper ? "paper reviewer" : "judge"}
+          {paper ? "reviewer" : "judge"}
         </CardFooter>
       </Card>
     </div>
@@ -281,7 +281,7 @@ function JudgeMarks({ judge }: { judge: ParticipantMarkJudge }) {
         <p className="text-sm text-muted-foreground">
           {judge.status === "REJECTED"
             ? paper
-              ? "This paper reviewer declined the assignment."
+              ? "This reviewer declined the assignment."
               : "This judge declined the assignment."
             : judge.submitted
               ? "No criterion marks were stored."
@@ -348,12 +348,12 @@ function ParticipantDrawer({ item }: { item: ParticipantMarkRow }) {
           <div className="font-medium">
             {item.average_score === null
               ? "No submitted marks yet"
-              : `Average ${formatScore(item.average_score)} from ${scored} of ${active} ${paper ? "paper reviewer" : "judge"}${active === 1 ? "" : "s"}`}
+              : `Average ${formatScore(item.average_score)} from ${scored} of ${active} ${paper ? "reviewer" : "judge"}${active === 1 ? "" : "s"}`}
           </div>
           <Separator />
           {item.judges.length === 0 ? (
             <p className="text-muted-foreground">
-              {paper ? "No paper reviewers assigned." : "No judges assigned."}
+              {paper ? "No reviewers assigned." : "No judges assigned."}
             </p>
           ) : (
             item.judges.map((judge, index) => (
@@ -738,7 +738,7 @@ export function ParticipantMarksView({
         pagination.pageIndex,
         pagination.pageSize,
         showTrack,
-        audience === "PAPER_REVIEWER" ? "Paper reviewer marks" : "Judge marks",
+        audience === "PAPER_REVIEWER" ? "Reviewer marks" : "Judge marks",
         canNominate ? { pendingId, onToggle: toggleNomination } : null
       ),
     [

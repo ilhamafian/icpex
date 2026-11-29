@@ -6,7 +6,7 @@ export type ScoringAudience = z.infer<typeof scoringAudienceSchema>;
 
 export const SCORING_AUDIENCE_LABELS: Record<ScoringAudience, string> = {
   JUDGE: "Judge",
-  PAPER_REVIEWER: "Paper Reviewer",
+  PAPER_REVIEWER: "Reviewer",
 };
 
 /** Missing and unknown values stay in the original judge pool. */

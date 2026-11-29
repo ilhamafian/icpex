@@ -29,7 +29,7 @@ export const judgeAssignmentsSchema = z.object({
   /** One note for the participant. Older rows stored this on each score. */
   comments: z.string().default(""),
   type: judgeAssignmentTypeSchema.optional(),
-  /** Rows saved before paper reviewers existed are judges. */
+  /** Rows saved before reviewers existed are judges. */
   audience: scoringAudienceSchema.default("JUDGE"),
   total_score: z.number().default(0),
   submitted_at: z.coerce.date().optional(),

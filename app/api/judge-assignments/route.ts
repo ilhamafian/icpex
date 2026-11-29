@@ -107,7 +107,7 @@ export async function POST(req: NextRequest) {
         {
           error:
             audience === "PAPER_REVIEWER"
-              ? "This paper reviewer is already assigned to that registration."
+              ? "This reviewer is already assigned to that registration."
               : "This judge is already assigned to that registration.",
         },
         409

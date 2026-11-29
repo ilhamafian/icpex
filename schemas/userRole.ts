@@ -34,8 +34,8 @@ export const USER_ROLE_LABELS: Record<UserRole, string> = {
   REVIEWER_LEADER: "Reviewer Leader",
   POSTGRAD_JUDGE: "Postgraduate Judge",
   UNDERGRAD_JUDGE: "Undergraduate Judge",
-  POSTGRAD_PAPER_REVIEWER: "Postgraduate Paper Reviewer",
-  UNDERGRAD_PAPER_REVIEWER: "Undergraduate Paper Reviewer",
+  POSTGRAD_PAPER_REVIEWER: "Postgraduate Reviewer",
+  UNDERGRAD_PAPER_REVIEWER: "Undergraduate Reviewer",
 };
 
 /** Staff who manage competitions, users, and the dashboard. */
@@ -73,13 +73,13 @@ export const SCORING_JUDGE_ROLES: UserRole[] = [
   "UNDERGRAD_JUDGE",
 ];
 
-/** Paper reviewers. Each one scores every paper-reviewer rubric for their track. */
+/** Reviewers. Each one scores every reviewer rubric for their track. */
 export const PAPER_REVIEWER_ROLES: UserRole[] = [
   "POSTGRAD_PAPER_REVIEWER",
   "UNDERGRAD_PAPER_REVIEWER",
 ];
 
-/** Judges and paper reviewers. Both complete a profile and score assignments. */
+/** Judges and reviewers. Both complete a profile and score assignments. */
 export const SCORING_ROLES: UserRole[] = [
   ...SCORING_JUDGE_ROLES,
   ...PAPER_REVIEWER_ROLES,
@@ -177,7 +177,7 @@ export function rolesGrantableBy(actor: UserRole): UserRole[] {
 
 /**
  * Level stored on a scoring profile. Both tracks only when the invite includes
- * scoring roles from both education tracks. Judges and paper reviewers count.
+ * scoring roles from both education tracks. Judges and reviewers count.
  */
 export function educationEligibilityForJudgeRoles(
   roles: readonly UserRole[]

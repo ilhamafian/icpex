@@ -150,7 +150,7 @@ function DistributionSummary({
     <div className="grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 dark:*:data-[slot=card]:bg-card">
       <Card className="@container/card">
         <CardHeader>
-          <CardDescription>{paper ? "Paper reviewers" : "Judges"}</CardDescription>
+          <CardDescription>{paper ? "Reviewers" : "Judges"}</CardDescription>
           <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
             {rows.length.toLocaleString()}
           </CardTitle>
@@ -167,7 +167,7 @@ function DistributionSummary({
           </CardTitle>
         </CardHeader>
         <CardFooter className="text-sm text-muted-foreground">
-          {paper ? "No active paper reviewer yet" : "No active judge yet"}
+          {paper ? "No active reviewer yet" : "No active judge yet"}
         </CardFooter>
       </Card>
       <Card className="@container/card">
@@ -179,14 +179,14 @@ function DistributionSummary({
         </CardHeader>
         <CardFooter className="text-sm text-muted-foreground">
           {paper
-            ? "Participants per paper reviewer, including zeros"
+            ? "Participants per reviewer, including zeros"
             : "Participants per judge, including zeros"}
         </CardFooter>
       </Card>
       <Card className="@container/card">
         <CardHeader>
           <CardDescription>
-            {paper ? "Busiest paper reviewer" : "Busiest judge"}
+            {paper ? "Busiest reviewer" : "Busiest judge"}
           </CardDescription>
           <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
             {busiest.toLocaleString()}
@@ -268,11 +268,11 @@ function DistributionChart({ rows }: { rows: JudgeDistributionRow[] }) {
     <Card className="mx-4 lg:mx-6">
       <CardHeader>
         <CardTitle>
-          {paper ? "Participants per paper reviewer" : "Participants per judge"}
+          {paper ? "Participants per reviewer" : "Participants per judge"}
         </CardTitle>
         <CardDescription>
           {paper
-            ? "Each bar is the number of participants assigned to that paper reviewer. Declined assignments are left out."
+            ? "Each bar is the number of participants assigned to that reviewer. Declined assignments are left out."
             : "Each bar is the number of participants assigned to that judge. Declined assignments are left out."}
         </CardDescription>
       </CardHeader>
@@ -372,7 +372,7 @@ function JudgeDrawer({ item }: { item: JudgeDistributionRow }) {
           {active.length === 0 ? (
             <p className="text-muted-foreground">
               {paper
-                ? "No participants are assigned to this paper reviewer."
+                ? "No participants are assigned to this reviewer."
                 : "No participants are assigned to this judge."}
             </p>
           ) : (
@@ -567,7 +567,7 @@ export function JudgeDistributionView({
       createColumns(
         pagination.pageIndex,
         pagination.pageSize,
-        paper ? "Paper reviewer" : "Judge"
+        paper ? "Reviewer" : "Judge"
       ),
     [pagination.pageIndex, pagination.pageSize, paper]
   );
@@ -592,7 +592,7 @@ export function JudgeDistributionView({
     return (
       <div className="px-4 lg:px-6">
         <p className="text-sm text-muted-foreground">
-          Publish a competition to view {paper ? "paper reviewer" : "judge"}{" "}
+          Publish a competition to view {paper ? "reviewer" : "judge"}{" "}
           distribution.
         </p>
       </div>
@@ -650,8 +650,8 @@ export function JudgeDistributionView({
                   setQuery(event.target.value);
                   table.setPageIndex(0);
                 }}
-                placeholder={paper ? "Search paper reviewers" : "Search judges"}
-                aria-label={paper ? "Search paper reviewers" : "Search judges"}
+                placeholder={paper ? "Search reviewers" : "Search judges"}
+                aria-label={paper ? "Search reviewers" : "Search judges"}
                 className="h-8 w-48 pl-8 lg:w-64"
               />
             </div>
@@ -723,10 +723,10 @@ export function JudgeDistributionView({
                     >
                       {rows.length === 0
                         ? paper
-                          ? "No paper reviewers on this track yet."
+                          ? "No reviewers on this track yet."
                           : "No judges on this track yet."
                         : paper
-                          ? "No paper reviewers match this view."
+                          ? "No reviewers match this view."
                           : "No judges match this view."}
                     </TableCell>
                   </TableRow>
@@ -738,7 +738,7 @@ export function JudgeDistributionView({
             id="distribution-rows-per-page"
             filteredCount={filtered.length}
             totalCount={rows.length}
-            noun={paper ? "paper reviewer" : "judge"}
+            noun={paper ? "reviewer" : "judge"}
             pageIndex={table.state.pagination.pageIndex}
             pageSize={table.state.pagination.pageSize}
             pageCount={table.getPageCount()}
