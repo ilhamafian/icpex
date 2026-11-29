@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 
 import { getAppOrigin } from "@/lib/appOrigin";
 import { competitionEmailCopy, sendJudgeAppointmentEmail } from "@/lib/email";
+import { createInviteToken } from "@/lib/inviteToken";
 import { CompetitionModel } from "@/models/Competition";
 import { UserModel } from "@/models/User";
 import { isScoringRole, type UserRole } from "@/schemas/userRole";
@@ -60,9 +61,9 @@ export async function POST(
       return createResponse({ user: serializeUser(updated) });
     }
 
-    if (!existing.password_hash || !existing.name) {
+    if (!existing.name) {
       return createResponse(
-        { error: "This application is missing a name or password." },
+        { error: "This application is missing a name." },
         400
       );
     }
@@ -84,13 +85,18 @@ export async function POST(
     }
 
     const origin = await getAppOrigin();
+    const { token, tokenHash, expiresAt } = createInviteToken();
+    await model.setInviteToken(id, {
+      invite_token_hash: tokenHash,
+      invite_expires_at: expiresAt,
+    });
     try {
       await sendJudgeAppointmentEmail({
         to: existing.email,
         name: existing.name,
         role,
         copy: competitionEmailCopy(competition),
-        signInUrl: `${origin}/portal/login`,
+        passwordUrl: `${origin}/invite/${token}`,
       });
     } catch (error) {
       console.error("Appointment email failed:", error);
@@ -103,7 +109,7 @@ export async function POST(
       );
     }
 
-    await model.setStatus(id, "ACTIVE", { email_verified: true });
+    await model.setStatus(id, "INVITED");
     const updated = await model.findById(id);
     if (!updated) return createResponse({ error: "User not found" }, 404);
     return createResponse({ user: serializeUser(updated) });

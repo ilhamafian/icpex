@@ -238,9 +238,17 @@ export function UsersManager({
       setUsers((prev) =>
         prev.map((u) => (u._id === data.user._id ? data.user : u))
       );
-      toast.success(`Invite resent to ${user.email}`);
+      toast.success(
+        user.judge_application
+          ? `Appointment email resent to ${user.email}`
+          : `Invite resent to ${user.email}`
+      );
     } catch {
-      toast.error("Failed to resend invite.");
+      toast.error(
+        user.judge_application
+          ? "Failed to resend the appointment email."
+          : "Failed to resend invite."
+      );
     } finally {
       setBusyId(null);
     }

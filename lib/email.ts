@@ -558,7 +558,7 @@ export async function sendJudgeApplicationReceivedEmail(options: {
   const greet = greeting(options.name);
   const opening = `Thank you for applying to serve as a ${roleTitle} for the ${themedCompetition(options.copy)}.`;
   const next =
-    "We have received your application. If you are appointed, we will email you an official letter. You can sign in only after that appointment.";
+    "We have received your application. If you are appointed, we will email you an official letter with a link to choose your password.";
   const contact = contactSentence();
 
   await sendMail({
@@ -621,15 +621,15 @@ export async function sendJudgeAppointmentEmail(options: {
   name: string;
   role: UserRole;
   copy: CompetitionEmailCopy;
-  signInUrl: string;
+  passwordUrl: string;
 }) {
   const roleTitle = scoringLetterTitle(options.role);
   const greet = greeting(options.name);
   const contact = contactSentence();
   const opening = `We are pleased to appoint you as a ${roleTitle} for the ${themedCompetition(options.copy)}.`;
   const access =
-    "Sign in with the email address and password you chose when you applied. This appointment confirms your place on the panel.";
-  const link = uploadLink(options.signInUrl, "Sign in");
+    "Open the link below to choose a password and sign in. This link expires in 7 days.";
+  const link = uploadLink(options.passwordUrl, "Choose a password");
   const conflict =
     isPaperReviewerRole(options.role) || options.role === "REVIEWER_LEADER"
     ? "If you can no longer carry out this role, please tell the secretariat as soon as you can."

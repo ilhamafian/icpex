@@ -75,7 +75,6 @@ export const judgeApplicationFormSchema = z
     education_level: educationLevelSchema,
     name: z.string().trim().min(1, "Name is required.").max(120),
     email: z.email(),
-    password: z.string().min(8, "Password must be at least 8 characters."),
     institution: z.object({
       name: z.string().trim().min(1, "Organisation is required."),
       country: z.string().trim().min(1, "Country is required."),

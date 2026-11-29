@@ -34,6 +34,10 @@ async function loadInvite(token: string) {
     }
     return {
       email: user.email,
+      name: user.name ?? "",
+      passwordOnly: Boolean(
+        user.name && user.judge_application && user.judge_profile
+      ),
       roles: sortRoles(user.roles.map((grant) => grant.role)),
     };
   } catch {
@@ -63,7 +67,10 @@ export default async function InviteAcceptPage({ params }: InvitePageProps) {
   }
 
   let categories: InviteCategory[] = [];
-  if (invite.roles.some((role) => isScoringRole(role))) {
+  if (
+    !invite.passwordOnly &&
+    invite.roles.some((role) => isScoringRole(role))
+  ) {
     try {
       const eligibility = educationEligibilityForJudgeRoles(invite.roles);
       const rows = await new CategoryModel().find({}, { sort: { name: 1 } });
@@ -88,6 +95,8 @@ export default async function InviteAcceptPage({ params }: InvitePageProps) {
     <InviteAcceptForm
       token={token}
       email={invite.email}
+      name={invite.name}
+      passwordOnly={invite.passwordOnly}
       roles={invite.roles}
       categories={categories}
     />

@@ -70,6 +70,17 @@ export async function POST(req: NextRequest) {
       return createResponse({ error: "This invitation has expired." }, 410);
     }
 
+    const id = toIdString(user._id);
+    if (user.judge_application && user.judge_profile && user.name) {
+      const password_hash = await hashPassword(parsed.data.password);
+      await model.activateFromInvite(id, {
+        password_hash,
+        name: user.name,
+        judge_profile: user.judge_profile,
+      });
+      return createResponse({ ok: true });
+    }
+
     const scoringJudge = user.roles.some((grant) =>
       isScoringRole(grant.role)
     );
@@ -139,7 +150,6 @@ export async function POST(req: NextRequest) {
     }
 
     const password_hash = await hashPassword(parsed.data.password);
-    const id = toIdString(user._id);
 
     await model.activateFromInvite(id, {
       password_hash,

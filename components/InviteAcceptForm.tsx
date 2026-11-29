@@ -90,6 +90,9 @@ export type InviteCategory = {
 type InviteAcceptFormProps = {
   token: string;
   email: string;
+  name?: string;
+  /** Appointed applicants already submitted a profile. They only choose a password. */
+  passwordOnly?: boolean;
   roles: UserRole[];
   categories: InviteCategory[];
 };
@@ -99,13 +102,16 @@ type Step = "account" | "profile";
 export function InviteAcceptForm({
   token,
   email,
+  name: initialName = "",
+  passwordOnly = false,
   roles,
   categories,
 }: InviteAcceptFormProps) {
   const router = useRouter();
-  const needsProfile = roles.some((role) => isScoringRole(role));
+  const needsProfile =
+    !passwordOnly && roles.some((role) => isScoringRole(role));
   const [step, setStep] = useState<Step>("account");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [country, setCountry] = useState("");
@@ -128,7 +134,7 @@ export function InviteAcceptForm({
   }
 
   function validateAccount() {
-    if (!name.trim()) return "Name is required.";
+    if (!passwordOnly && !name.trim()) return "Name is required.";
     if (password.length < 8) return "Password must be at least 8 characters.";
     if (password !== confirm) return "Passwords do not match.";
     return null;
@@ -234,11 +240,19 @@ export function InviteAcceptForm({
 
   return (
     <AuthFormLayout
-      title={step === "account" ? "Accept invitation" : "Judging profile"}
+      title={
+        passwordOnly
+          ? "Choose a password"
+          : step === "account"
+            ? "Accept invitation"
+            : "Judging profile"
+      }
       subtitle={
-        step === "account"
-          ? "Verify your email and create a password to activate your account."
-          : "Tell us where you work and which projects you can evaluate."
+        passwordOnly
+          ? "Your appointment is confirmed. Create a password to sign in."
+          : step === "account"
+            ? "Verify your email and create a password to activate your account."
+            : "Tell us where you work and which projects you can evaluate."
       }
       footer="ICPEX"
       wide={step === "profile"}
@@ -259,17 +273,19 @@ export function InviteAcceptForm({
               </p>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="invite-name">Name</Label>
-              <Input
-                id="invite-name"
-                type="text"
-                autoComplete="name"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </div>
+            {passwordOnly ? null : (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="invite-name">Name</Label>
+                <Input
+                  id="invite-name"
+                  type="text"
+                  autoComplete="name"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </div>
+            )}
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="invite-password">Password</Label>
@@ -452,9 +468,11 @@ export function InviteAcceptForm({
           <Button type="submit" disabled={pending} className="h-11 w-full">
             {pending
               ? "Creating account…"
-              : step === "account" && needsProfile
-                ? "Continue"
-                : "Verify email & create password"}
+              : passwordOnly
+                ? "Create password"
+                : step === "account" && needsProfile
+                  ? "Continue"
+                  : "Verify email & create password"}
           </Button>
         </div>
       </form>

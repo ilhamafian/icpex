@@ -83,8 +83,6 @@ export function JudgeApplicationForm({
   const [title, setTitle] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
   const [country, setCountry] = useState("");
   const [institutionType, setInstitutionType] = useState<
     MalaysiaInstitutionType | ""
@@ -153,10 +151,6 @@ export function JudgeApplicationForm({
       setFormError("Please wait for the CV upload to finish.");
       return;
     }
-    if (password !== confirm) {
-      setErrors({ password: "Passwords do not match." });
-      return;
-    }
 
     const parsed = judgeApplicationFormSchema.safeParse({
       kind,
@@ -164,7 +158,6 @@ export function JudgeApplicationForm({
       title,
       name,
       email,
-      password,
       institution: { name: institutionName, country },
       address,
       postcode,
@@ -221,8 +214,7 @@ export function JudgeApplicationForm({
         <h2 className="text-2xl font-bold">Application received</h2>
         <p className="mt-3 text-sm leading-relaxed text-white/80 sm:text-base">
           Thank you. A confirmation email is on its way. If you are appointed, you
-          will receive an official letter and can then sign in with the password
-          you chose.
+          will receive an official letter with a link to choose your password.
         </p>
       </div>
     );
@@ -293,33 +285,6 @@ export function JudgeApplicationForm({
           required
         />
       </Field>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="application-password" label="Password" error={errors.password}>
-          <input
-            id="application-password"
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            autoComplete="new-password"
-            minLength={8}
-            className={inputClassName}
-            required
-          />
-        </Field>
-        <Field id="application-confirm" label="Confirm password">
-          <input
-            id="application-confirm"
-            type="password"
-            value={confirm}
-            onChange={(event) => setConfirm(event.target.value)}
-            autoComplete="new-password"
-            minLength={8}
-            className={inputClassName}
-            required
-          />
-        </Field>
-      </div>
 
       <Field id="application-country" label="Country" error={errors["institution.country"]}>
         <select

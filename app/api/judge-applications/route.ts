@@ -6,7 +6,6 @@ import {
   sendJudgeApplicationAdminEmail,
   sendJudgeApplicationReceivedEmail,
 } from "@/lib/email";
-import { hashPassword } from "@/lib/password";
 import { CategoryModel } from "@/models/Category";
 import { UserModel } from "@/models/User";
 import {
@@ -157,11 +156,9 @@ export async function POST(req: NextRequest) {
 
     const competitionId = toIdString(competition._id);
     const role = roleForApplication(parsed.data.kind, level);
-    const password_hash = await hashPassword(parsed.data.password);
     const created = userSchema.parse({
       email,
       name: parsed.data.name.trim(),
-      password_hash,
       roles: [{ role, competition_id: competitionId }],
       status: "PENDING_APPROVAL",
       email_verified: false,

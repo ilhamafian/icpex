@@ -477,7 +477,9 @@ export function UsersDataTable({
                       disabled={isBusy}
                     >
                       <IconMailForward className="size-4" />
-                      Resend invite
+                      {user.judge_application
+                        ? "Resend appointment"
+                        : "Resend invite"}
                     </DropdownMenuItem>
                   ) : null}
                   {user.status === "INVITED" ? <DropdownMenuSeparator /> : null}
