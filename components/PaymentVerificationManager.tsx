@@ -53,6 +53,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -169,6 +170,69 @@ const REGISTRATION_STATUSES: {
   { value: "REJECTED", label: "Rejected", dot: "bg-destructive" },
   { value: "COMPLETED", label: "Completed", dot: "bg-sky-500" },
 ];
+
+type RegistrationListStatus =
+  | "PENDING"
+  | "REVIEWED"
+  | "VERIFIED"
+  | "REJECTED"
+  | "EXEMPTED";
+
+const LIST_STATUS_LABELS: Record<RegistrationListStatus, string> = {
+  PENDING: "Pending",
+  REVIEWED: "Reviewed",
+  VERIFIED: "Verified",
+  REJECTED: "Rejected",
+  EXEMPTED: "Exempted",
+};
+
+function listStatusVariant(
+  status: RegistrationListStatus
+): "default" | "secondary" | "outline" | "destructive" {
+  switch (status) {
+    case "VERIFIED":
+      return "default";
+    case "REJECTED":
+      return "destructive";
+    case "REVIEWED":
+    case "EXEMPTED":
+      return "secondary";
+    default:
+      return "outline";
+  }
+}
+
+/** Saved fee. A zero fee is the complimentary 6th project. */
+function chargedAmount(row: PaymentRow) {
+  return row.payment?.amount ?? row.registration.fee;
+}
+
+function registrationListStatus(row: PaymentRow): RegistrationListStatus {
+  if (
+    row.registration.status === "REJECTED" ||
+    row.payment?.status === "FAILED"
+  ) {
+    return "REJECTED";
+  }
+  if (chargedAmount(row) === 0) return "EXEMPTED";
+  if (row.payment?.status === "PAID") return "VERIFIED";
+  if (
+    row.payment?.status === "AWAITING" ||
+    row.payment?.status === "PENDING" ||
+    row.registration.status === "REVIEWING" ||
+    row.registration.status === "ACCEPTED" ||
+    row.registration.status === "COMPLETED"
+  ) {
+    return "REVIEWED";
+  }
+  return "PENDING";
+}
+
+function paidOn(row: PaymentRow) {
+  if (row.group.submission?.paid_at) return row.group.submission.paid_at;
+  if (row.payment?.status === "PAID") return row.payment.updated_at;
+  return undefined;
+}
 
 function RowActionsMenu({
   label,
@@ -682,21 +746,6 @@ export function PaymentVerificationManager({
   const columns = useMemo(
     () =>
       columnHelper.columns([
-        columnHelper.display({
-          id: "index",
-          header: "#",
-          enableSorting: false,
-          cell: ({ row, table }) => {
-            const leaves = table
-              .getRowModel()
-              .rows.filter((item) => !item.getIsGrouped());
-            return (
-              <span className="tabular-nums text-muted-foreground">
-                {leaves.findIndex((item) => item.id === row.id) + 1}
-              </span>
-            );
-          },
-        }),
         columnHelper.accessor("category_name", {
           id: "category",
           header: "Category",
@@ -713,28 +762,11 @@ export function PaymentVerificationManager({
               onSort={column.getToggleSortingHandler()}
             />
           ),
-          cell: ({ row }) => {
-            const item = row.original;
-            const submissionNumber = item.group.submission?.submission_number;
-            return (
-              <div className="flex min-w-40 max-w-52 flex-col gap-0.5">
-                <span className="font-medium">
-                  {item.registration.registration_number}
-                </span>
-                <span
-                  className="truncate text-xs text-muted-foreground"
-                  title={item.registration.project.title}
-                >
-                  {item.registration.project.title}
-                </span>
-                {submissionNumber ? (
-                  <span className="truncate text-xs text-muted-foreground">
-                    {submissionNumber}
-                  </span>
-                ) : null}
-              </div>
-            );
-          },
+          cell: ({ row }) => (
+            <span className="font-medium whitespace-nowrap">
+              {row.original.registration.registration_number}
+            </span>
+          ),
         }),
         columnHelper.accessor("institution", {
           id: "university",
@@ -768,38 +800,30 @@ export function PaymentVerificationManager({
             );
           },
         }),
-        columnHelper.accessor((row) => row.registration.participant.name, {
-          id: "participant",
+        columnHelper.accessor((row) => row.registration.project.title, {
+          id: "title",
           header: ({ column }) => (
             <SortableHeader
-              title="Participant"
+              title="Project title"
               canSort={column.getCanSort()}
               isSorted={column.getIsSorted()}
               onSort={column.getToggleSortingHandler()}
             />
           ),
           cell: ({ row }) => (
-            <div className="flex max-w-48 flex-col gap-0.5">
-              <span
-                className="truncate"
-                title={row.original.registration.participant.name}
-              >
-                {row.original.registration.participant.name}
-              </span>
-              <span
-                className="truncate text-xs text-muted-foreground"
-                title={row.original.registration.participant.email}
-              >
-                {row.original.registration.participant.email}
-              </span>
-            </div>
+            <span
+              className="block max-w-64 truncate"
+              title={row.original.registration.project.title}
+            >
+              {row.original.registration.project.title}
+            </span>
           ),
         }),
         columnHelper.accessor("created_at", {
-          id: "created",
+          id: "registered",
           header: ({ column }) => (
             <SortableHeader
-              title="Created"
+              title="Date registered"
               canSort={column.getCanSort()}
               isSorted={column.getIsSorted()}
               onSort={column.getToggleSortingHandler()}
@@ -819,9 +843,52 @@ export function PaymentVerificationManager({
             return left.localeCompare(right);
           },
         }),
+        columnHelper.accessor((row) => paidOn(row) ?? "", {
+          id: "paid",
+          header: ({ column }) => (
+            <SortableHeader
+              title="Date paid"
+              canSort={column.getCanSort()}
+              isSorted={column.getIsSorted()}
+              onSort={column.getToggleSortingHandler()}
+            />
+          ),
+          cell: ({ row }) => (
+            <span className="whitespace-nowrap text-sm text-muted-foreground">
+              {formatCreated(paidOn(row.original))}
+            </span>
+          ),
+          sortFn: (a, b) => {
+            const left = paidOn(a.original) ?? "";
+            const right = paidOn(b.original) ?? "";
+            if (!left && !right) return 0;
+            if (!left) return 1;
+            if (!right) return -1;
+            return left.localeCompare(right);
+          },
+        }),
+        columnHelper.accessor((row) => registrationListStatus(row), {
+          id: "listStatus",
+          header: ({ column }) => (
+            <SortableHeader
+              title="Status"
+              canSort={column.getCanSort()}
+              isSorted={column.getIsSorted()}
+              onSort={column.getToggleSortingHandler()}
+            />
+          ),
+          cell: ({ row }) => {
+            const status = registrationListStatus(row.original);
+            return (
+              <Badge variant={listStatusVariant(status)}>
+                {LIST_STATUS_LABELS[status]}
+              </Badge>
+            );
+          },
+        }),
         columnHelper.display({
           id: "fee",
-          header: "Fee",
+          header: "Fee amount",
           enableSorting: false,
           cell: ({ row }) => {
             const item = row.original;
@@ -836,6 +903,13 @@ export function PaymentVerificationManager({
             const paymentStatus = item.payment?.status;
             const showStatus = paymentStatus && paymentStatus !== tab;
             const requestedAt = group.submission?.payment_requested_at;
+            const savedFee = chargedAmount(item);
+            const feeLabel =
+              savedFee == null
+                ? "—"
+                : savedFee === 0
+                  ? "Free"
+                  : formatMoney(savedFee, currency);
 
             return (
               <div className="flex flex-col gap-1">
@@ -861,11 +935,7 @@ export function PaymentVerificationManager({
                     />
                   </div>
                 ) : (
-                  <span className="font-medium tabular-nums">
-                    {(item.payment?.amount ?? 0) === 0
-                      ? "Free"
-                      : formatMoney(item.payment?.amount ?? 0, currency)}
-                  </span>
+                  <span className="font-medium tabular-nums">{feeLabel}</span>
                 )}
                 {showStatus || requestedAt ? (
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -880,44 +950,6 @@ export function PaymentVerificationManager({
                   </div>
                 ) : null}
               </div>
-            );
-          },
-        }),
-        columnHelper.display({
-          id: "status",
-          header: "Reg. status",
-          enableSorting: false,
-          cell: ({ row }) => {
-            const item = row.original;
-            const busy = busyId === item.group.id;
-            return (
-              <Select
-                value={item.registration.status}
-                onValueChange={(value) =>
-                  void setRegistrationStatus(
-                    item.group,
-                    item.registration._id,
-                    value as RegistrationStatus
-                  )
-                }
-                disabled={busy}
-              >
-                <SelectTrigger
-                  size="sm"
-                  aria-label={`Registration status for ${item.registration.registration_number}`}
-                  className="h-7 border-border bg-transparent pr-2 pl-2.5 text-xs font-medium hover:bg-muted"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent position="popper" align="start">
-                  {REGISTRATION_STATUSES.map((status) => (
-                    <SelectItem key={status.value} value={status.value}>
-                      <span className={`size-2 rounded-full ${status.dot}`} />
-                      {status.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             );
           },
         }),
@@ -947,6 +979,36 @@ export function PaymentVerificationManager({
                 amount: "",
                 currency: group.submission?.currency ?? "MYR",
               });
+            const reviewStatusItems = (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>Review status</DropdownMenuLabel>
+                {REGISTRATION_STATUSES.map((status) => (
+                  <DropdownMenuItem
+                    key={status.value}
+                    disabled={item.registration.status === status.value}
+                    onSelect={() =>
+                      void setRegistrationStatus(
+                        group,
+                        item.registration._id,
+                        status.value
+                      )
+                    }
+                  >
+                    <span className={`size-2 rounded-full ${status.dot}`} />
+                    {status.label}
+                  </DropdownMenuItem>
+                ))}
+              </>
+            );
+            const hasActionsMenu =
+              canEdit ||
+              (tab === "AWAITING" &&
+                Boolean(group.submission) &&
+                !group.submission?.balance_due) ||
+              tab === "PENDING" ||
+              tab === "PAID" ||
+              tab === "FAILED";
 
             return (
               <div className="flex items-center justify-end gap-1.5">
@@ -987,6 +1049,7 @@ export function PaymentVerificationManager({
                         <IconDeviceFloppy />
                         Save prices without sending
                       </DropdownMenuItem>
+                      {reviewStatusItems}
                     </RowActionsMenu>
                   </>
                 ) : null}
@@ -1016,6 +1079,7 @@ export function PaymentVerificationManager({
                           <IconMail />
                           Resend payment request
                         </DropdownMenuItem>
+                        {reviewStatusItems}
                       </RowActionsMenu>
                     )}
                   </>
@@ -1053,6 +1117,7 @@ export function PaymentVerificationManager({
                         <IconX />
                         Mark failed
                       </DropdownMenuItem>
+                      {reviewStatusItems}
                     </RowActionsMenu>
                   </>
                 ) : null}
@@ -1105,8 +1170,30 @@ export function PaymentVerificationManager({
                       <IconArrowBackUp />
                       Reopen payment
                     </DropdownMenuItem>
+                    {reviewStatusItems}
                   </RowActionsMenu>
                 ) : null}
+                {hasActionsMenu ? null : (
+                  <RowActionsMenu label={menuLabel} disabled={busy}>
+                    <DropdownMenuLabel>Review status</DropdownMenuLabel>
+                    {REGISTRATION_STATUSES.map((status) => (
+                      <DropdownMenuItem
+                        key={status.value}
+                        disabled={item.registration.status === status.value}
+                        onSelect={() =>
+                          void setRegistrationStatus(
+                            group,
+                            item.registration._id,
+                            status.value
+                          )
+                        }
+                      >
+                        <span className={`size-2 rounded-full ${status.dot}`} />
+                        {status.label}
+                      </DropdownMenuItem>
+                    ))}
+                  </RowActionsMenu>
+                )}
               </div>
             );
           },
