@@ -21,7 +21,7 @@ export function SiteFooterBar() {
               className={`${GLASS_SHADOW} text-white transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97] motion-reduce:transition-none motion-reduce:hover:scale-100`}
               contentClassName="flex items-center justify-center px-4 py-1.5 text-xs font-semibold tracking-wide [text-shadow:0_1px_2px_rgb(0_0_0/0.25)]"
             >
-              login
+              Login
             </LiquidGlass>
           </Link>
         </div>
