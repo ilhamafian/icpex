@@ -402,7 +402,7 @@ export function UsersDataTable({
               row.original.status === "PENDING_APPROVAL" ? (
                 <IconLoader className="size-3.5" />
               ) : row.original.status === "ACTIVE" ? (
-                <IconCircleCheckFilled className="size-3.5 fill-green-500 dark:fill-green-400" />
+                <IconCircleCheckFilled className="size-3.5 fill-[#145c38]" />
               ) : null}
               {USER_STATUS_LABELS[row.original.status]}
             </Badge>

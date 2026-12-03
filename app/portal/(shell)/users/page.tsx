@@ -3,7 +3,7 @@ import { CategoryModel } from "@/models/Category";
 import { CompetitionModel } from "@/models/Competition";
 import { UserModel } from "@/models/User";
 import { toIdString } from "@/schemas/objectId";
-import { rolesGrantableBy } from "@/schemas/userRole";
+import { rolesGrantableBy, userBelongsToActorTrack } from "@/schemas/userRole";
 import { getCurrentCompetitionId } from "@/utils/currentCompetition";
 import { serializeUser } from "@/utils/serializeUser";
 import { requirePortalSection } from "@/utils/requirePortalAccess";
@@ -44,6 +44,9 @@ export default async function UsersPage() {
   const session = await requirePortalSection("users");
   const { users, competitions, categories, currentCompetitionId } =
     await loadUsers();
+  const visibleUsers = users.filter((user) =>
+    userBelongsToActorTrack(session.role, user.roles)
+  );
   const assignableRoles = rolesGrantableBy(session.role);
 
   let visibleCompetitions = competitions;
@@ -59,7 +62,7 @@ export default async function UsersPage() {
 
   return (
     <UsersManager
-      initialUsers={users}
+      initialUsers={visibleUsers}
       competitions={visibleCompetitions}
       currentCompetitionId={currentCompetitionId}
       assignableRoles={assignableRoles}

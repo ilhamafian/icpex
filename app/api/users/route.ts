@@ -9,7 +9,7 @@ import type { Competition } from "@/schemas/competitionSchema";
 import { effectiveDocumentRequirements } from "@/schemas/documentRequirement";
 import { toIdString } from "@/schemas/objectId";
 import { inviteUserSchema, userSchema, type RoleGrant } from "@/schemas/userSchema";
-import { isGlobalRole } from "@/schemas/userRole";
+import { isGlobalRole, userBelongsToActorTrack } from "@/schemas/userRole";
 import type { WithId } from "mongodb";
 import { requireAdminSession } from "@/utils/portalAuth";
 import { createResponse, handleError } from "@/utils/apiHelper";
@@ -25,9 +25,12 @@ export async function GET() {
     }
 
     const users = await new UserModel().find({}, { sort: { created_at: -1 } });
+    const visible = users.filter((user) =>
+      userBelongsToActorTrack(session.role, user.roles)
+    );
 
     return createResponse({
-      users: users.map(serializeUser),
+      users: visible.map(serializeUser),
     });
   } catch (error) {
     return handleError(error);

@@ -194,6 +194,21 @@ export function rolesGrantableBy(actor: UserRole): UserRole[] {
 }
 
 /**
+ * Track admins only see users whose every role sits in their education track.
+ * Reviewer leader has no track, and both admins can grant it, so a user who
+ * holds only that role stays visible to both. Super admin sees everyone.
+ */
+export function userBelongsToActorTrack(
+  actor: UserRole,
+  roles: readonly { role: UserRole }[]
+): boolean {
+  if (educationLevelForRole(actor) === null) return true;
+  if (roles.length === 0) return false;
+  const allowed = new Set(rolesGrantableBy(actor));
+  return roles.every((grant) => allowed.has(grant.role));
+}
+
+/**
  * Level stored on a scoring profile. Both tracks only when the invite includes
  * scoring roles from both education tracks. Judges and reviewers count.
  */
