@@ -2,10 +2,15 @@ import Image from "next/image";
 import { headers } from "next/headers";
 
 import { CoOrganiserModel } from "@/models/CoOrganiser";
+import { SponsorModel } from "@/models/Sponsor";
 import {
   serializeCoOrganiser,
   type SerializedCoOrganiser,
 } from "@/utils/serializeCoOrganiser";
+import {
+  serializeSponsor,
+  type SerializedSponsor,
+} from "@/utils/serializeSponsor";
 
 async function loadCoOrganisers(): Promise<SerializedCoOrganiser[]> {
   try {
@@ -16,15 +21,54 @@ async function loadCoOrganisers(): Promise<SerializedCoOrganiser[]> {
   }
 }
 
+async function loadSponsors(): Promise<SerializedSponsor[]> {
+  try {
+    const logos = await new SponsorModel().list();
+    return logos.map(serializeSponsor);
+  } catch {
+    return [];
+  }
+}
+
+function LogoRow({
+  logos,
+}: {
+  logos: { _id: string; name: string; image_src: string }[];
+}) {
+  if (logos.length === 0) {
+    return <p className="mt-3 text-sm text-white/60">To be announced</p>;
+  }
+  return (
+    <ul className="mt-3 flex flex-wrap items-center gap-2">
+      {logos.map((logo) => (
+        <li
+          key={logo._id}
+          className="flex h-12 items-center justify-center rounded-xl bg-white px-3"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={logo.image_src}
+            alt={logo.name}
+            className="h-8 w-auto max-w-28 object-contain"
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 const labelClass = "text-[0.68rem] font-bold tracking-[0.16em] text-[#e8b84a] uppercase";
 
 export async function SiteFooter() {
   await headers();
-  const coOrganisers = await loadCoOrganisers();
+  const [coOrganisers, sponsors] = await Promise.all([
+    loadCoOrganisers(),
+    loadSponsors(),
+  ]);
 
   return (
     <section aria-label="Organisers and publication" className="border-t border-white/10">
-      <div className="mx-auto grid w-full max-w-6xl gap-8 px-6 py-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-10 lg:py-7">
+      <div className="mx-auto grid w-full max-w-6xl gap-8 px-6 py-8 sm:grid-cols-2 lg:gap-10 lg:py-7">
         <div>
           <p className={labelClass}>Organised by</p>
           <div className="mt-3 flex items-center gap-3">
@@ -51,28 +95,15 @@ export async function SiteFooter() {
             <p className="mt-1 text-xs text-white/60">e-ISSN 2550-1550</p>
           </div>
         </div>
-
-        <div className="sm:col-span-2 lg:col-span-1">
+      </div>
+      <div className="mx-auto grid w-full max-w-6xl gap-8 px-6 pb-8 sm:grid-cols-2 lg:gap-10">
+        <div>
           <p className={labelClass}>Co-organisers</p>
-          {coOrganisers.length === 0 ? (
-            <p className="mt-3 text-sm text-white/60">To be announced</p>
-          ) : (
-            <ul className="mt-3 flex flex-wrap items-center gap-2">
-              {coOrganisers.map((logo) => (
-                <li
-                  key={logo._id}
-                  className="flex h-12 items-center justify-center rounded-xl bg-white px-3"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={logo.image_src}
-                    alt={logo.name}
-                    className="h-8 w-auto max-w-28 object-contain"
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
+          <LogoRow logos={coOrganisers} />
+        </div>
+        <div>
+          <p className={labelClass}>Sponsors</p>
+          <LogoRow logos={sponsors} />
         </div>
       </div>
     </section>

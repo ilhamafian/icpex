@@ -1,22 +1,34 @@
 import { CoOrganiserManager } from "@/components/CoOrganiserManager";
+import { SponsorManager } from "@/components/SponsorManager";
 import { CampusInvitationShortcut } from "@/components/CampusInvitationShortcut";
 import { ClosingCeremonyShortcut } from "@/components/ClosingCeremonyShortcut";
 import { ChartAreaInteractive } from "@/components/chart-area-interactive";
 import { DataTable } from "@/components/data-table";
 import { SectionCards } from "@/components/section-cards";
 import { CoOrganiserModel } from "@/models/CoOrganiser";
+import { SponsorModel } from "@/models/Sponsor";
 import { CompetitionModel } from "@/models/Competition";
 import { educationLevelForRole } from "@/schemas/userRole";
 import { getCurrentCompetitionId } from "@/utils/currentCompetition";
 import { emptyDashboardData, loadDashboardData } from "@/utils/dashboardData";
 import { requirePortalSection } from "@/utils/requirePortalAccess";
 import { serializeCoOrganiser } from "@/utils/serializeCoOrganiser";
+import { serializeSponsor } from "@/utils/serializeSponsor";
 import { serializeCompetition } from "@/utils/serializeCatalog";
 
 async function loadCoOrganisers() {
   try {
     const logos = await new CoOrganiserModel().list();
     return logos.map(serializeCoOrganiser);
+  } catch {
+    return [];
+  }
+}
+
+async function loadSponsors() {
+  try {
+    const logos = await new SponsorModel().list();
+    return logos.map(serializeSponsor);
   } catch {
     return [];
   }
@@ -40,11 +52,13 @@ async function loadCompetitionOptions() {
 export default async function AdminDashboardPage() {
   const session = await requirePortalSection("dashboard");
   const track = educationLevelForRole(session.role);
-  const [{ stats, chart, rows }, competitions, coOrganisers] = await Promise.all([
-    loadDashboardData(track).catch(emptyDashboardData),
-    loadCompetitionOptions(),
-    loadCoOrganisers(),
-  ]);
+  const [{ stats, chart, rows }, competitions, coOrganisers, sponsors] =
+    await Promise.all([
+      loadDashboardData(track).catch(emptyDashboardData),
+      loadCompetitionOptions(),
+      loadCoOrganisers(),
+      loadSponsors(),
+    ]);
 
   return (
     <>
@@ -55,6 +69,7 @@ export default async function AdminDashboardPage() {
       {session.role === "SUPER_ADMIN" ? (
         <>
           <CoOrganiserManager initialLogos={coOrganisers} />
+          <SponsorManager initialLogos={sponsors} />
           <div className="grid items-stretch gap-4 px-4 md:grid-cols-2 lg:px-6">
             <div className="h-full">
               <CampusInvitationShortcut
