@@ -336,7 +336,7 @@ export function ProjectFields({
               ? () => updateUpload(requirement.id, emptyUpload())
               : undefined
           }
-          variant="plain"
+          variant="paper"
         />
         <p className={mutedTextClassName}>
           Accepted: {formatLabels(requirement.accepted_formats)} (up to 100 MB).
@@ -581,7 +581,7 @@ export function ProjectFields({
           </Field>
         </div>
 
-        <p className="text-sm leading-relaxed">
+        <p className="text-sm leading-relaxed text-[#10243c]">
           <span className="font-bold tracking-wide text-[#8a6410]">
             GROUP REGISTRATION OFFER
           </span>
@@ -589,7 +589,7 @@ export function ProjectFields({
         </p>
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium">
+            <p className="text-sm font-medium text-[#10243c]">
               Team size{" "}
               <span className={`font-normal ${mutedTextClassName}`}>
                 ({teamSize}/{peopleLimit})

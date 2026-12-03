@@ -24,22 +24,28 @@ export function FilePicker({
   showName?: boolean;
   onFile: (file: File | undefined) => void;
   onRemove?: () => void;
-  variant?: "marketing" | "plain";
+  variant?: "marketing" | "plain" | "paper";
 }) {
   const busy = Boolean(disabled || uploading);
   const chosen = fileName.trim().length > 0;
   const buttonClass =
     variant === "marketing"
       ? "inline-flex h-10 cursor-pointer items-center rounded-full bg-[#d6a11e] px-4 text-sm font-bold text-[#1a1408] transition-colors group-has-[:focus-visible]:ring-2 group-has-[:focus-visible]:ring-[#e8b84a]/50 hover:bg-[#e2b43a]"
-      : "inline-flex h-10 cursor-pointer items-center rounded-lg border border-black/10 px-3 text-sm font-medium text-foreground transition-colors group-has-[:focus-visible]:ring-2 group-has-[:focus-visible]:ring-foreground/25 hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/5";
+      : variant === "paper"
+        ? "inline-flex h-10 cursor-pointer items-center rounded-lg border border-[#8aa0b5] bg-white px-3 text-sm font-medium text-[#10243c] transition-colors group-has-[:focus-visible]:ring-2 group-has-[:focus-visible]:ring-[#c4922a]/40 hover:bg-[#f3f6f9]"
+        : "inline-flex h-10 cursor-pointer items-center rounded-lg border border-black/10 px-3 text-sm font-medium text-foreground transition-colors group-has-[:focus-visible]:ring-2 group-has-[:focus-visible]:ring-foreground/25 hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/5";
   const nameClass =
     variant === "marketing"
       ? "min-w-0 truncate text-sm text-white/85"
-      : "min-w-0 truncate text-sm text-zinc-600 dark:text-zinc-400";
+      : variant === "paper"
+        ? "min-w-0 truncate text-sm text-[#10243c]"
+        : "min-w-0 truncate text-sm text-zinc-600 dark:text-zinc-400";
   const removeClass =
     variant === "marketing"
       ? "shrink-0 text-sm text-white/65 underline-offset-4 hover:underline disabled:opacity-60"
-      : "shrink-0 text-sm text-zinc-600 underline-offset-4 hover:underline disabled:opacity-60 dark:text-zinc-400";
+      : variant === "paper"
+        ? "shrink-0 text-sm text-[#5c6e82] underline-offset-4 hover:underline disabled:opacity-60"
+        : "shrink-0 text-sm text-zinc-600 underline-offset-4 hover:underline disabled:opacity-60 dark:text-zinc-400";
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

@@ -612,7 +612,7 @@ export function RegistrationForm({
           disabled={readOnly || loading}
           className="flex min-w-0 flex-col gap-8 border-0 p-0"
         >
-          <p className={mutedTextClassName}>
+          <p className={`${paperCardClassName} px-5 py-4 text-sm leading-relaxed text-[#5c6e82]`}>
             Enter your project details for{" "}
             <span className="font-semibold text-[#10243c]">{shownInstitutionName}</span>, including
             participant, team, supervisors and documents.

@@ -36,7 +36,7 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section className={`${paperCardClassName} flex flex-col gap-4 px-5 py-6 sm:px-7 sm:py-7`}>
+    <section className={`${paperCardClassName} flex flex-col gap-4 px-5 py-6 text-[#10243c] sm:px-7 sm:py-7`}>
       <div>
         <h2 className="text-lg font-bold tracking-tight text-[#8a6410]">{title}</h2>
         {description ? <p className={`mt-1 ${mutedTextClassName}`}>{description}</p> : null}

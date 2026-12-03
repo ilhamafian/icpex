@@ -238,10 +238,10 @@ export function UndergraduateEmailsManager() {
             : "Letters for the current undergraduate competition."}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-4 [&_input]:border-border [&_input]:bg-white [&_select]:border-border [&_select]:bg-white">
         <Field label="Letter">
           <select
-            className="h-9 w-full rounded-3xl border border-transparent bg-input/50 px-3 text-sm"
+            className="h-9 w-full rounded-3xl border border-border bg-white px-3 text-sm"
             value={letter}
             onChange={(event) => setLetter(event.target.value as PostgraduateLetter)}
           >
@@ -512,7 +512,7 @@ function RecipientDetails({
           </span>
         ) : null}
         <select
-          className="h-9 rounded-3xl border border-transparent bg-input/50 px-3 text-sm"
+          className="h-9 rounded-3xl border border-border bg-white px-3 text-sm"
           value={medal}
           onChange={(event) => onMedal(event.target.value as "Gold" | "Silver" | "Bronze")}
         >
