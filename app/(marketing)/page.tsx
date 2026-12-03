@@ -14,10 +14,7 @@ import { WelcomeHighlight } from "@/components/marketing/WelcomeHighlight";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
 
 const POSTER_HREF =
-  "/files/" +
-  encodeURIComponent(
-    "International Competition for Research, Innovation & Excellen ..pdf"
-  );
+  "/files/" + encodeURIComponent("ICRIVE Poster for SocMed.pdf");
 
 export default function HomePage() {
   return (
