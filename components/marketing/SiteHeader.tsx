@@ -255,7 +255,7 @@ export function SiteHeader() {
             variant="secondary"
             className={linkClassName}
           >
-            Staff login
+            login
           </NavbarButton>
           <RegisterGlassButton />
         </div>
@@ -311,7 +311,7 @@ export function SiteHeader() {
               className="w-full text-white"
               onClick={closeMobileMenu}
             >
-              Staff login
+              login
             </NavbarButton>
             <RegisterGlassButton
               className="w-full"
