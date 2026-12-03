@@ -30,7 +30,10 @@ import {
   submissionLetterDetails,
   submissionRecipients,
 } from "@/utils/submissionPayments";
-import { sendAfterPaymentDocumentEmails } from "@/utils/documentUpload";
+import {
+  ensureDocumentUploadUrl,
+  sendAfterPaymentDocumentEmails,
+} from "@/utils/documentUpload";
 import { denyUnlessSubmission } from "@/utils/trackAccess";
 
 /**
@@ -192,6 +195,22 @@ export async function POST(
         overpaid,
       });
 
+      const documentLinks = await Promise.all(
+        registrations.map(async (registration) => ({
+          label:
+            registrations.length === 1
+              ? "Submission link"
+              : `${registration.registration_number} submission link`,
+          url: await ensureDocumentUploadUrl(registration),
+        }))
+      );
+      const titles = registrations
+        .map((registration) => registration.project.title.trim())
+        .filter(Boolean);
+      const numbers = registrations.map(
+        (registration) => registration.registration_number
+      );
+
       const delivery = await emailEach(recipients, (to) =>
         sendPaymentReceivedEmail({
           to,
@@ -204,6 +223,9 @@ export async function POST(
           educationLevel,
           copy,
           overpaid,
+          registrationNumber: numbers.join(", "),
+          projectTitle: titles.join("; "),
+          documentLinks,
         })
       );
       warning = deliveryWarning(delivery);

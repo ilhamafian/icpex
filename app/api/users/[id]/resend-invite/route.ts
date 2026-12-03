@@ -74,6 +74,8 @@ export async function POST(
           role,
           copy: competitionEmailCopy(competition),
           passwordUrl: inviteUrl,
+          nationalId: existing.judge_profile?.national_id,
+          mobile: existing.judge_application?.phone,
         });
       } catch (emailError) {
         console.error("Appointment email failed:", emailError);

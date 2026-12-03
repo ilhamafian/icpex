@@ -52,6 +52,24 @@ export const SECRETARIAT_ROLES: UserRole[] = [
   "UNDERGRAD_SECRETARIAT",
 ];
 
+/** Staff who can send the postgraduate letter pack. */
+export const POSTGRADUATE_EMAIL_ROLES: UserRole[] = [
+  "SUPER_ADMIN",
+  "POSTGRAD_ADMIN",
+  "POSTGRAD_SECRETARIAT",
+  "POSTGRAD_JUDGE_LEADER",
+  "REVIEWER_LEADER",
+];
+
+/** Staff who can send the undergraduate letter pack. */
+export const UNDERGRADUATE_EMAIL_ROLES: UserRole[] = [
+  "SUPER_ADMIN",
+  "UNDERGRAD_ADMIN",
+  "UNDERGRAD_SECRETARIAT",
+  "UNDERGRAD_JUDGE_LEADER",
+  "REVIEWER_LEADER",
+];
+
 /** Judge leaders and super admin. */
 export const JUDGE_LEADER_ROLES: UserRole[] = [
   "SUPER_ADMIN",

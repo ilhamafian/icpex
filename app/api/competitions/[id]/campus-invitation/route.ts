@@ -2,18 +2,13 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 
 import { getAppOrigin } from "@/lib/appOrigin";
-import {
-  competitionEmailCopy,
-  sendCampusInvitationEmail,
-  streamNameForLevel,
-} from "@/lib/email";
+import { competitionEmailCopy, sendCampusInvitationEmail } from "@/lib/email";
 import { CategoryModel } from "@/models/Category";
 import { CompetitionModel } from "@/models/Competition";
 import { effectiveDocumentRequirements } from "@/schemas/documentRequirement";
 import {
   allowedEducationLevels,
   DEFAULT_COMPETITION_ELIGIBILITY,
-  trackSectionLabel,
   type EducationLevel,
 } from "@/schemas/educationLevel";
 import { createResponse, handleError } from "@/utils/apiHelper";
@@ -116,11 +111,8 @@ export async function POST(
     const eligibility =
       competition.eligibility ?? DEFAULT_COMPETITION_ELIGIBILITY;
     const streams = allowedEducationLevels(eligibility);
-    const participationStreams = streams.map((level) =>
-      streamNameForLevel(copy, level)
-    );
     const trackSections = streams.map((level: EducationLevel) => ({
-      heading: trackSectionLabel(level),
+      level,
       tracks: categories
         .filter((category) => category.education_level === level)
         .map((category) => category.name),
@@ -135,7 +127,6 @@ export async function POST(
         copy,
         registerUrl,
         registrationPeriod,
-        participationStreams,
         trackSections,
         documentRequirements,
         poster,

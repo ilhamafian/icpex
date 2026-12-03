@@ -12,6 +12,7 @@ import {
   documentReviewPhrase,
   requirementsForLevel,
   requirementsForTiming,
+  uploadTiming,
   type DocumentRequirement,
 } from "@/schemas/documentRequirement";
 import {
@@ -338,6 +339,94 @@ function greeting(name: string) {
 const INTRO_TEXT = "Greetings from the Research and Innovation Section, UniKL MIIT.";
 const INTRO_HTML = `<p>${INTRO_TEXT}</p>`;
 
+const PG_INTRO_TEXT = "Greetings from Universiti Kuala Lumpur!";
+const PG_INTRO_HTML = `<p>${PG_INTRO_TEXT}</p>`;
+
+const PG_PARTICIPANTS = {
+  text: "Dear Participant(s) and Advisor(s),",
+  html: "<p>Dear Participant(s) and Advisor(s),</p>",
+};
+
+const PG_FEE_LINES = [
+  "UniKL: RM100",
+  "IPTA/IPTS: RM150",
+  "International: USD50",
+];
+
+function pgMailboxAddress() {
+  return (
+    process.env.MAIL_PG_FROM_ADDRESS?.trim() ||
+    process.env.MAIL_PG_USERNAME?.trim() ||
+    ""
+  );
+}
+
+/** Contact line for postgraduate letters. Uses the postgraduate mailbox. */
+function pgContactSentence() {
+  const email = pgMailboxAddress();
+  if (!email) return "";
+  return `Should you have any enquiries, please contact the secretariat at ${email}.`;
+}
+
+function pgSignOffText(
+  copy: CompetitionEmailCopy,
+  team: "secretariat" | "judges" = "secretariat"
+) {
+  const line =
+    team === "judges" ? `${copy.name} Judges Team` : `${copy.name} Secretariat`;
+  return `Best regards,\n${line}\nUniKL MIIT`;
+}
+
+function pgSignOffHtml(
+  copy: CompetitionEmailCopy,
+  team: "secretariat" | "judges" = "secretariat"
+) {
+  const line =
+    team === "judges" ? `${copy.name} Judges Team` : `${copy.name} Secretariat`;
+  return `<p>Best regards,<br>${escapeHtml(line)}<br>UniKL MIIT</p>`;
+}
+
+function pgPayBy(copy: CompetitionEmailCopy) {
+  return copy.paymentDeadline
+    ? `Please pay by ${copy.paymentDeadline}.`
+    : "Please pay by the published deadline.";
+}
+
+function pgLivePresentationWhen(copy: CompetitionEmailCopy) {
+  return copy.judgingPeriod
+    ? `Your 5MT Live Presentation will be held on ${copy.judgingPeriod}; judges will award marks during the session.`
+    : "Your 5MT Live Presentation will be held on the published dates; judges will award marks during the session.";
+}
+
+function isPostgradJudgeRole(role: UserRole) {
+  return role === "POSTGRAD_JUDGE" || role === "POSTGRAD_JUDGE_LEADER";
+}
+
+function isUndergradJudgeRole(role: UserRole) {
+  return role === "UNDERGRAD_JUDGE" || role === "UNDERGRAD_JUDGE_LEADER";
+}
+
+function ugMailboxAddress() {
+  return (
+    process.env.MAIL_FROM_ADDRESS?.trim() ||
+    process.env.MAIL_USERNAME?.trim() ||
+    ""
+  );
+}
+
+/** Contact line for undergraduate letters. Uses the undergraduate mailbox. */
+function ugContactSentence() {
+  const email = ugMailboxAddress();
+  if (!email) return "";
+  return `Should you have any enquiries, please contact the secretariat at ${email}.`;
+}
+
+function ugJudgingWhen(copy: CompetitionEmailCopy) {
+  return copy.judgingPeriod
+    ? `Judging will take place from ${copy.judgingPeriod}, based on your video presentation and abstract.`
+    : "Judging is based on your video presentation and abstract.";
+}
+
 function joinText(parts: Array<string | undefined>) {
   return parts.filter((part) => part && part.trim()).join("\n\n");
 }
@@ -489,6 +578,148 @@ async function sendJudgeInviteEmail(options: {
 }) {
   const { copy } = options;
   const roleTitle = scoringLetterTitle(options.role);
+  if (isPostgradJudgeRole(options.role)) {
+    const greet = greeting(options.name?.trim() || roleTitle);
+    const contact = pgContactSentence();
+    const link = uploadLink(options.inviteUrl, "Accept invitation");
+    const category = judgeCategory(options.role, copy);
+    const judgingDate = copy.judgingPeriod
+      ? `${copy.judgingPeriod} (live presentation)`
+      : "The published live presentation dates";
+    const details = detailList([
+      ["Category", category],
+      ["Judging date", judgingDate],
+      ["Mode", "Online"],
+    ]);
+    const opening = `We are pleased to invite you to serve as a judge for the Postgraduate category of the ${copy.formalName} (${copy.name}).`;
+    const judging =
+      "Judging is based on the live presentation only, and judges must award marks during the session.";
+    const accept =
+      "Kindly open the link below to confirm your acceptance and create your password. This link expires in 7 days.";
+    const close = "We look forward to your support.";
+    await sendMail({
+      to: options.to,
+      educationLevel: "POSTGRADUATE",
+      subject: `Invitation to Serve as a Judge: ${copy.name} (Postgraduate)`,
+      html: joinHtml([
+        PG_INTRO_HTML,
+        greet.html,
+        `<p>${escapeHtml(opening)}</p>`,
+        details.html,
+        `<p>${escapeHtml(judging)}</p>`,
+        `<p>${escapeHtml(accept)}</p>`,
+        link.html,
+        contact ? `<p>${escapeHtml(contact)}</p>` : "",
+        `<p>${escapeHtml(close)}</p>`,
+        pgSignOffHtml(copy),
+      ]),
+      text: joinText([
+        PG_INTRO_TEXT,
+        greet.text,
+        opening,
+        details.text,
+        judging,
+        accept,
+        link.text,
+        contact,
+        close,
+        pgSignOffText(copy),
+      ]),
+    });
+    return;
+  }
+  if (educationLevelForRole(options.role) === "POSTGRADUATE") {
+    const greet = greeting(options.name?.trim() || roleTitle);
+    const contact = pgContactSentence();
+    const link = uploadLink(options.inviteUrl, "Accept invitation");
+    const category = judgeCategory(options.role, copy);
+    const details = detailList([
+      ["Category", category],
+      ["Review period", copy.judgingPeriod],
+      ["Mode", "Online"],
+    ]);
+    const opening = `We are pleased to invite you to serve as a ${roleTitle.toLowerCase()} for the Postgraduate category of the ${copy.formalName} (${copy.name}).`;
+    const accept =
+      "Kindly open the link below to confirm your acceptance and create your password. This link expires in 7 days.";
+    const close = "We look forward to your support.";
+    await sendMail({
+      to: options.to,
+      educationLevel: "POSTGRADUATE",
+      subject: `Invitation to Serve as a ${roleTitle}: ${copy.name} (Postgraduate)`,
+      html: joinHtml([
+        PG_INTRO_HTML,
+        greet.html,
+        `<p>${escapeHtml(opening)}</p>`,
+        details.html,
+        `<p>${escapeHtml(accept)}</p>`,
+        link.html,
+        contact ? `<p>${escapeHtml(contact)}</p>` : "",
+        `<p>${escapeHtml(close)}</p>`,
+        pgSignOffHtml(copy),
+      ]),
+      text: joinText([
+        PG_INTRO_TEXT,
+        greet.text,
+        opening,
+        details.text,
+        accept,
+        link.text,
+        contact,
+        close,
+        pgSignOffText(copy),
+      ]),
+    });
+    return;
+  }
+  if (isUndergradJudgeRole(options.role) || educationLevelForRole(options.role) === "UNDERGRADUATE") {
+    const greet = greeting(options.name?.trim() || roleTitle);
+    const contact = ugContactSentence();
+    const link = uploadLink(options.inviteUrl, "Accept invitation");
+    const category = judgeCategory(options.role, copy);
+    const judgingDate = copy.judgingPeriod
+      ? `${copy.judgingPeriod} (video and abstract)`
+      : "The published judging dates";
+    const reviewer = isPaperReviewerRole(options.role);
+    const details = detailList([
+      ["Category", category],
+      [reviewer ? "Review period" : "Judging date", judgingDate],
+      ["Mode", "Online"],
+    ]);
+    const opening = reviewer
+      ? `We are pleased to invite you to serve as a reviewer for the Undergraduate category of the ${copy.formalName} (${copy.name}).`
+      : `We are pleased to invite you to serve as a judge for the Undergraduate category of the ${copy.formalName} (${copy.name}).`;
+    const accept =
+      "Kindly open the link below to confirm your acceptance and create your password. This link expires in 7 days.";
+    const close = "We look forward to your support.";
+    await sendMail({
+      to: options.to,
+      educationLevel: "UNDERGRADUATE",
+      subject: `Invitation to Serve as a ${reviewer ? "Reviewer" : "Judge"}: ${copy.name} (Undergraduate)`,
+      html: joinHtml([
+        PG_INTRO_HTML,
+        greet.html,
+        `<p>${escapeHtml(opening)}</p>`,
+        details.html,
+        `<p>${escapeHtml(accept)}</p>`,
+        link.html,
+        contact ? `<p>${escapeHtml(contact)}</p>` : "",
+        `<p>${escapeHtml(close)}</p>`,
+        pgSignOffHtml(copy),
+      ]),
+      text: joinText([
+        PG_INTRO_TEXT,
+        greet.text,
+        opening,
+        details.text,
+        accept,
+        link.text,
+        contact,
+        close,
+        pgSignOffText(copy),
+      ]),
+    });
+    return;
+  }
   const greet = greeting(options.name?.trim() || roleTitle);
   const contact = contactSentence();
   const link = uploadLink(options.inviteUrl, "Accept invitation");
@@ -555,11 +786,12 @@ export async function sendJudgeApplicationReceivedEmail(options: {
   copy: CompetitionEmailCopy;
 }) {
   const roleTitle = isPaperReviewerRole(options.role) ? "reviewer" : "judge";
+  const postgrad = educationLevelForRole(options.role) === "POSTGRADUATE";
   const greet = greeting(options.name);
   const opening = `Thank you for applying to serve as a ${roleTitle} for the ${themedCompetition(options.copy)}.`;
   const next =
     "We have received your application. If you are appointed, we will email you an official letter with a link to choose your password.";
-  const contact = contactSentence();
+  const contact = postgrad ? pgContactSentence() : ugContactSentence();
 
   await sendMail({
     to: options.to,
@@ -567,19 +799,19 @@ export async function sendJudgeApplicationReceivedEmail(options: {
     subject: `Application received: ${options.copy.name}`,
     html: joinHtml([
       greet.html,
-      INTRO_HTML,
+      PG_INTRO_HTML,
       `<p>${escapeHtml(opening)}</p>`,
       `<p>${escapeHtml(next)}</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : undefined,
-      signOffHtml(options.copy),
+      pgSignOffHtml(options.copy),
     ]),
     text: joinText([
       greet.text,
-      INTRO_TEXT,
+      PG_INTRO_TEXT,
       opening,
       next,
       contact,
-      signOffText(options.copy),
+      pgSignOffText(options.copy),
     ]),
   });
 }
@@ -622,8 +854,200 @@ export async function sendJudgeAppointmentEmail(options: {
   role: UserRole;
   copy: CompetitionEmailCopy;
   passwordUrl: string;
+  /** Shown on the postgraduate judge confirmation. */
+  nationalId?: string;
+  mobile?: string;
 }) {
   const roleTitle = scoringLetterTitle(options.role);
+  if (educationLevelForRole(options.role) === "POSTGRADUATE") {
+    const greet = greeting(options.name);
+    const contact = pgContactSentence();
+    const link = uploadLink(options.passwordUrl, "Choose a password");
+    const access =
+      "Open the link below to choose a password and sign in. This link expires in 7 days.";
+    const track = `Postgraduate: ${options.copy.postgraduateStreamName}`;
+    if (isPaperReviewerRole(options.role)) {
+      const opening = `Thank you for accepting our invitation to serve as a reviewer for ${options.copy.name}.`;
+      const details = detailList([
+        ["Category", track],
+        ["Review period", options.copy.judgingPeriod],
+      ]);
+      const followUp =
+        "The guidelines and assigned papers will be sent to you separately.";
+      const close = "We look forward to working with you.";
+      await sendMail({
+        to: options.to,
+        educationLevel: "POSTGRADUATE",
+        subject: `${options.copy.name}: Confirmation as Reviewer (Postgraduate)`,
+        html: joinHtml([
+          PG_INTRO_HTML,
+          greet.html,
+          `<p>${escapeHtml(opening)}</p>`,
+          details.html,
+          `<p>${escapeHtml(followUp)}</p>`,
+          `<p>${escapeHtml(access)}</p>`,
+          link.html,
+          contact ? `<p>${escapeHtml(contact)}</p>` : "",
+          `<p>${escapeHtml(close)}</p>`,
+          pgSignOffHtml(options.copy),
+        ]),
+        text: joinText([
+          PG_INTRO_TEXT,
+          greet.text,
+          opening,
+          details.text,
+          followUp,
+          access,
+          link.text,
+          contact,
+          close,
+          pgSignOffText(options.copy),
+        ]),
+      });
+      return;
+    }
+
+    const opening = `Congratulations! You have been confirmed as one of the judges for the ${options.copy.formalName} (${options.copy.name}).`;
+    const details = detailList([
+      ["Name", options.name],
+      ["MyKad / Passport No.", options.nationalId?.trim() || ""],
+      ["Mobile No.", options.mobile?.trim() || ""],
+      ["Email Address", options.to],
+      ["Category", track],
+    ]);
+    const judgingDate = options.copy.judgingPeriod
+      ? `Judging date: ${options.copy.judgingPeriod} (live presentation). Judges must award marks during the live session.`
+      : "Judges must award marks during the live session.";
+    const thanks =
+      "We appreciate your willingness to give your time and expertise to evaluate our participants and make this event a success.";
+    const close = `Thank you, and we look forward to welcoming you to ${options.copy.name}!`;
+    await sendMail({
+      to: options.to,
+      educationLevel: "POSTGRADUATE",
+      subject: `${options.copy.name}: Confirmation as Judge (Postgraduate)`,
+      html: joinHtml([
+        greet.html,
+        `<p>${escapeHtml(opening)}</p>`,
+        "<p>Below are the details of your confirmation as a judge:</p>",
+        details.html,
+        `<p>${escapeHtml(judgingDate)}</p>`,
+        `<p>${escapeHtml(thanks)}</p>`,
+        `<p>${escapeHtml(access)}</p>`,
+        link.html,
+        contact ? `<p>${escapeHtml(contact)}</p>` : "",
+        `<p>${escapeHtml(close)}</p>`,
+        pgSignOffHtml(options.copy, "judges"),
+      ]),
+      text: joinText([
+        greet.text,
+        opening,
+        `Below are the details of your confirmation as a judge:\n${details.text}`,
+        judgingDate,
+        thanks,
+        access,
+        link.text,
+        contact,
+        close,
+        pgSignOffText(options.copy, "judges"),
+      ]),
+    });
+    return;
+  }
+  if (educationLevelForRole(options.role) === "UNDERGRADUATE") {
+    const greet = greeting(options.name);
+    const contact = ugContactSentence();
+    const link = uploadLink(options.passwordUrl, "Choose a password");
+    const access =
+      "Open the link below to choose a password and sign in. This link expires in 7 days.";
+    const track = `Undergraduate: ${options.copy.undergraduateStreamName}`;
+    if (isPaperReviewerRole(options.role)) {
+      const opening = `Thank you for accepting our invitation to serve as a reviewer for ${options.copy.name}.`;
+      const details = detailList([
+        ["Category", track],
+        ["Review period", options.copy.judgingPeriod],
+        ["Mode", "Online"],
+      ]);
+      const followUp =
+        "The guidelines and assigned papers will be sent to you separately.";
+      const close = "We look forward to working with you.";
+      await sendMail({
+        to: options.to,
+        educationLevel: "UNDERGRADUATE",
+        subject: `${options.copy.name}: Confirmation as Reviewer (Undergraduate)`,
+        html: joinHtml([
+          PG_INTRO_HTML,
+          greet.html,
+          `<p>${escapeHtml(opening)}</p>`,
+          details.html,
+          `<p>${escapeHtml(followUp)}</p>`,
+          `<p>${escapeHtml(access)}</p>`,
+          link.html,
+          contact ? `<p>${escapeHtml(contact)}</p>` : "",
+          `<p>${escapeHtml(close)}</p>`,
+          pgSignOffHtml(options.copy),
+        ]),
+        text: joinText([
+          PG_INTRO_TEXT,
+          greet.text,
+          opening,
+          details.text,
+          followUp,
+          access,
+          link.text,
+          contact,
+          close,
+          pgSignOffText(options.copy),
+        ]),
+      });
+      return;
+    }
+
+    const opening = `Congratulations! You have been confirmed as one of the judges for the ${options.copy.formalName} (${options.copy.name}).`;
+    const details = detailList([
+      ["Name", options.name],
+      ["MyKad / Passport No.", options.nationalId?.trim() || ""],
+      ["Mobile No.", options.mobile?.trim() || ""],
+      ["Email Address", options.to],
+      ["Category", track],
+    ]);
+    const judgingDate = options.copy.judgingPeriod
+      ? `Judging date: ${options.copy.judgingPeriod} (video and abstract).`
+      : "Judging is based on the video presentation and abstract.";
+    const thanks =
+      "We appreciate your willingness to give your time and expertise to evaluate our participants and make this event a success.";
+    const close = `Thank you, and we look forward to welcoming you to ${options.copy.name}!`;
+    await sendMail({
+      to: options.to,
+      educationLevel: "UNDERGRADUATE",
+      subject: `${options.copy.name}: Confirmation as Judge (Undergraduate)`,
+      html: joinHtml([
+        greet.html,
+        `<p>${escapeHtml(opening)}</p>`,
+        "<p>Below are the details of your confirmation as a judge:</p>",
+        details.html,
+        `<p>${escapeHtml(judgingDate)}</p>`,
+        `<p>${escapeHtml(thanks)}</p>`,
+        `<p>${escapeHtml(access)}</p>`,
+        link.html,
+        contact ? `<p>${escapeHtml(contact)}</p>` : "",
+        `<p>${escapeHtml(close)}</p>`,
+        pgSignOffHtml(options.copy, "judges"),
+      ]),
+      text: joinText([
+        greet.text,
+        opening,
+        `Below are the details of your confirmation as a judge:\n${details.text}`,
+        judgingDate,
+        thanks,
+        access,
+        link.text,
+        contact,
+        close,
+        pgSignOffText(options.copy, "judges"),
+      ]),
+    });
+    return;
+  }
   const greet = greeting(options.name);
   const contact = contactSentence();
   const opening = `We are pleased to appoint you as a ${roleTitle} for the ${themedCompetition(options.copy)}.`;
@@ -685,8 +1109,48 @@ export async function sendJudgeEvaluationReminderEmail(options: {
 }) {
   const { copy } = options;
   const greet = greeting(options.name?.trim() || "Judge");
-  const contact = contactSentence();
+  if (options.educationLevel !== "POSTGRADUATE") {
+    const link = uploadLink(options.assignmentsUrl, "Evaluation link");
+    const contact = ugContactSentence();
+    const outstanding = options.outstandingCount ?? 0;
+    const details = detailList([
+      ["Category", copy.undergraduateStreamName],
+      ["Number of entries", outstanding > 0 ? String(outstanding) : ""],
+      ["Evaluation link", options.assignmentsUrl],
+      ["Deadline", copy.judgingPeriod || "The published judging deadline"],
+    ]);
+    const opening =
+      "We hope you are doing well. This is a gentle reminder to complete your evaluation of the video presentations and abstracts assigned to you.";
+    const close = "Thank you for your valuable contribution.";
+    await sendMail({
+      to: options.to,
+      educationLevel: "UNDERGRADUATE",
+      subject: `Friendly Reminder: ${copy.name} Judging Deadline`,
+      html: joinHtml([
+        PG_INTRO_HTML,
+        greet.html,
+        `<p>${escapeHtml(opening)}</p>`,
+        details.html,
+        link.html,
+        contact ? `<p>${escapeHtml(contact)}</p>` : "",
+        `<p>${escapeHtml(close)}</p>`,
+        pgSignOffHtml(copy),
+      ]),
+      text: joinText([
+        PG_INTRO_TEXT,
+        greet.text,
+        opening,
+        details.text,
+        link.text,
+        contact,
+        close,
+        pgSignOffText(copy),
+      ]),
+    });
+    return;
+  }
   const link = uploadLink(options.assignmentsUrl, "Open your assignments");
+  const contact = pgContactSentence();
   const due = copy.judgingPeriod
     ? `The judging period is ${copy.judgingPeriod}.`
     : "Please submit your scores by the published scoring due date.";
@@ -711,26 +1175,26 @@ export async function sendJudgeEvaluationReminderEmail(options: {
 
   await sendMail({
     to: options.to,
-    educationLevel: options.educationLevel,
+    educationLevel: "POSTGRADUATE",
     subject:
       options.kind === "due-soon" || options.kind === "both"
         ? `Reminder: scores due soon — ${copy.name}`
         : `Reminder: please evaluate your assignments — ${copy.name}`,
     html: joinHtml([
       greet.html,
-      INTRO_HTML,
+      PG_INTRO_HTML,
       `<p>${escapeHtml(body)}</p>`,
       link.html,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
-      signOffHtml(copy),
+      pgSignOffHtml(copy),
     ]),
     text: joinText([
       greet.text,
-      INTRO_TEXT,
+      PG_INTRO_TEXT,
       body,
       link.text,
       contact,
-      signOffText(copy),
+      pgSignOffText(copy),
     ]),
   });
 }
@@ -749,106 +1213,99 @@ export async function sendRegistrationSubmittedEmail(options: {
   documentRequirements?: DocumentRequirement[];
 }) {
   const { copy } = options;
-  const greet = greeting(options.participantName);
-  const contact = contactSentence();
-  const details = detailList([
-    ["Registration ID", options.registrationNumber],
-    ["Name", options.participantName],
-    ["Institution", options.institutionName],
-    ["Category", streamNameForLevel(copy, options.educationLevel)],
-    ["Track", options.trackName],
-    ["Abstract Title", options.projectTitle],
-  ]);
-  const opening = `Thank you for your interest in the ${themedCompetition(copy)}. We are pleased to confirm that your registration and abstract submission have been received successfully.`;
-  const instructions = options.paymentDue
-    ? paymentInstructions(copy.name)
-    : undefined;
-  const paymentNote = options.paymentDue
-    ? "The secretariat will send a separate email with a link to upload your receipt. You do not need to email proof of payment."
-    : "No payment is due for this registration.";
-  const paymentDeadlineLine = copy.paymentDeadline
-    ? `Please complete your registration fee payment by ${copy.paymentDeadline}.`
-    : "Please complete your registration fee payment by the published deadline.";
-  const paymentText = options.paymentDue
-    ? [
-        paymentDeadlineLine,
-        "UniKL MIIT / Other UniKL Campuses: RM100.00",
-        "IPTA/IPTS: RM150.00",
-        "International Participant: USD50.00",
+  if (options.educationLevel === "POSTGRADUATE") {
+    const contact = pgContactSentence();
+    const details = detailList([
+      ["Registration ID", options.registrationNumber],
+      ["Research Title", options.projectTitle],
+      ["Category", options.trackName || streamNameForLevel(copy, "POSTGRADUATE")],
+    ]);
+    const opening = `On behalf of the ${copy.name} committee, thank you for your registration in the ${copy.formalName} (${copy.name}).`;
+    const instructions = options.paymentDue
+      ? paymentInstructions(copy.name)
+      : undefined;
+    const paymentNote = options.paymentDue
+      ? `${pgPayBy(copy)} After payment, the secretariat will email you a link to upload your proof of payment.`
+      : "No payment is due for this registration.";
+    const fees = options.paymentDue
+      ? ["Fee", ...PG_FEE_LINES].join("\n")
+      : "";
+    const close = `Thank you, and we look forward to welcoming you to ${copy.name}!`;
+    await sendMail({
+      to: options.to,
+      educationLevel: "POSTGRADUATE",
+      subject: `${copy.name}: Letter of Acceptance (Postgraduate)`,
+      html: joinHtml([
+        PG_INTRO_HTML,
+        PG_PARTICIPANTS.html,
+        `<p>${escapeHtml(opening)}</p>`,
+        details.html,
+        options.paymentDue
+          ? `<p><strong>Fee</strong></p><ul>${PG_FEE_LINES.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`
+          : "",
+        instructions?.html,
+        `<p>${escapeHtml(paymentNote)}</p>`,
+        contact ? `<p>${escapeHtml(contact)}</p>` : "",
+        `<p>${escapeHtml(close)}</p>`,
+        pgSignOffHtml(copy),
+      ]),
+      text: joinText([
+        PG_INTRO_TEXT,
+        PG_PARTICIPANTS.text,
+        opening,
+        details.text,
+        fees,
         instructions?.text,
         paymentNote,
-      ].join("\n")
-    : paymentNote;
-  const paymentHtml = options.paymentDue
-    ? `<p>${escapeHtml(paymentDeadlineLine)}</p>
-<ul>
-<li>UniKL MIIT / Other UniKL Campuses: RM100.00</li>
-<li>IPTA/IPTS: RM150.00</li>
-<li>International Participant: USD50.00</li>
-</ul>
-${instructions?.html ?? ""}
-<p>${escapeHtml(paymentNote)}</p>`
-    : `<p>${escapeHtml(paymentNote)}</p>`;
-  const levelRequirements = requirementsForTiming(
-    requirementsForLevel(
-      options.documentRequirements ?? [],
-      options.educationLevel
-    ),
-    "AFTER_PAYMENT"
-  );
-  const documentDeadlines = copy.paymentDeadline
-    ? documentDeadlineLines(levelRequirements, copy.paymentDeadline, {
-        includeAbstract: true,
-      })
-    : [];
-  const nextSteps = [
-    "Next steps and important dates:",
-    ...documentDeadlines,
-    copy.judgingPeriod ? `Judging Period: ${copy.judgingPeriod}` : undefined,
-    copy.closingCeremony
-      ? `Closing Ceremony & Result Announcement: ${copy.closingCeremony}`
-      : undefined,
-  ]
-    .filter(Boolean)
-    .join("\n");
-  const publication =
-    "All submitted abstracts will be compiled in an ISBN abstract book. Participants may also submit a full paper to be considered for publication in a special issue of the Journal of Computing Technologies and Creative Content (JTeC), subject to peer review and editorial acceptance.";
-  const close = "We look forward to your participation and wish you all the best.";
-  const coOrganiser = coOrganiserSentence(copy);
-
+        contact,
+        close,
+        pgSignOffText(copy),
+      ]),
+    });
+    return;
+  }
+  const contact = ugContactSentence();
+  const details = detailList([
+    ["Registration ID", options.registrationNumber],
+    ["Project Title", options.projectTitle],
+    ["Category", options.trackName || streamNameForLevel(copy, "UNDERGRADUATE")],
+  ]);
+  const opening = `On behalf of the ${copy.name} committee, thank you for your registration in the ${copy.formalName} (${copy.name}).`;
+  const instructions = options.paymentDue ? paymentInstructions(copy.name) : undefined;
+  const paymentNote = options.paymentDue
+    ? `${pgPayBy(copy)} After payment, the secretariat will email you a link to upload your proof of payment.`
+    : "No payment is due for this registration.";
+  const fees = options.paymentDue ? ["Fee", ...PG_FEE_LINES].join("\n") : "";
+  const close = `Thank you, and we look forward to welcoming you to ${copy.name}!`;
   await sendMail({
     to: options.to,
-    educationLevel: options.educationLevel,
-    subject: `${copy.name}: Registration and Abstract Submission Successful`,
+    educationLevel: "UNDERGRADUATE",
+    subject: `${copy.name}: Letter of Acceptance (Undergraduate)`,
     html: joinHtml([
-      greet.html,
-      INTRO_HTML,
+      PG_INTRO_HTML,
+      PG_PARTICIPANTS.html,
       `<p>${escapeHtml(opening)}</p>`,
-      "<p>Your submission details:</p>",
       details.html,
-      "<p><strong>Payment</strong></p>",
-      paymentHtml,
-      nextSteps
-        ? `<p>${escapeHtml(nextSteps).replace(/\n/g, "<br>")}</p>`
+      options.paymentDue
+        ? `<p><strong>Fee</strong></p><ul>${PG_FEE_LINES.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`
         : "",
-      `<p>${escapeHtml(publication)}</p>`,
-      `<p>${escapeHtml(coOrganiser)}</p>`,
+      instructions?.html,
+      `<p>${escapeHtml(paymentNote)}</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
       `<p>${escapeHtml(close)}</p>`,
-      signOffHtml(copy),
+      pgSignOffHtml(copy),
     ]),
     text: joinText([
-      greet.text,
-      INTRO_TEXT,
+      PG_INTRO_TEXT,
+      PG_PARTICIPANTS.text,
       opening,
-      `Your submission details:\n${details.text}`,
-      `Payment\n${paymentText}`,
-      nextSteps,
-      publication,
-      coOrganiser,
+      details.text,
+      fees,
+      instructions?.text,
+      paymentNote,
       contact,
       close,
-      signOffText(copy),
+      pgSignOffText(copy),
     ]),
   });
 }
@@ -872,71 +1329,104 @@ export async function sendPaymentRequestEmail(options: {
   copy: CompetitionEmailCopy;
 }) {
   const { copy } = options;
-  const greet = greeting(options.letter.participantName);
-  const contact = contactSentence();
+  if (options.educationLevel === "POSTGRADUATE") {
+    const contact = pgContactSentence();
+    const total = formatMoney(options.amount, options.currency);
+    const instructions = paymentInstructions(copy.name, options.submissionNumber);
+    const link = uploadLink(options.payUrl, "Upload your proof of payment");
+    const title = options.projects.map((project) => project.title).filter(Boolean).join("; ");
+    const details = detailList([
+      ["Registration ID", options.letter.registrationNumber],
+      ["Research Title", title],
+      ["Category", options.letter.categoryLabel],
+      ["Amount due", total],
+    ]);
+    const opening = `On behalf of the ${copy.name} committee, thank you for your registration in the ${copy.formalName} (${copy.name}).`;
+    const paymentNote = `${pgPayBy(copy)} After payment, open the link below to upload your proof of payment.`;
+    const judging =
+      "Entries without confirmed payment will not proceed to the live presentation and judging.";
+    const close = `Thank you, and we look forward to welcoming you to ${copy.name}!`;
+    await sendMail({
+      to: options.to,
+      educationLevel: "POSTGRADUATE",
+      subject: `${copy.name}: Registration Fee Payment (${options.submissionNumber})`,
+      html: joinHtml([
+        PG_INTRO_HTML,
+        PG_PARTICIPANTS.html,
+        `<p>${escapeHtml(opening)}</p>`,
+        details.html,
+        `<ul>${PG_FEE_LINES.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`,
+        instructions.html,
+        `<p>${escapeHtml(paymentNote)}</p>`,
+        link.html,
+        `<p>${escapeHtml(judging)}</p>`,
+        contact ? `<p>${escapeHtml(contact)}</p>` : "",
+        `<p>${escapeHtml(close)}</p>`,
+        pgSignOffHtml(copy),
+      ]),
+      text: joinText([
+        PG_INTRO_TEXT,
+        PG_PARTICIPANTS.text,
+        opening,
+        details.text,
+        PG_FEE_LINES.join("\n"),
+        instructions.text,
+        paymentNote,
+        link.text,
+        judging,
+        contact,
+        close,
+        pgSignOffText(copy),
+      ]),
+    });
+    return;
+  }
+  const contact = ugContactSentence();
   const total = formatMoney(options.amount, options.currency);
   const instructions = paymentInstructions(copy.name, options.submissionNumber);
-  const link = uploadLink(options.payUrl, "Upload your receipt");
+  const link = uploadLink(options.payUrl, "Upload your proof of payment");
+  const title = options.projects.map((project) => project.title).filter(Boolean).join("; ");
   const details = detailList([
     ["Registration ID", options.letter.registrationNumber],
-    ["Name", options.letter.participantName],
-    ["Institution", options.letter.institutionName],
+    ["Project Title", title],
     ["Category", options.letter.categoryLabel],
     ["Amount due", total],
-    ["Payment deadline", copy.paymentDeadline],
   ]);
-  const projectText = options.projects
-    .map((project) => `${project.title}: ${formatMoney(project.amount, options.currency)}`)
-    .join("\n");
-  const projectHtml = options.projects
-    .map(
-      (project) =>
-        `<li>${escapeHtml(project.title)} — ${escapeHtml(formatMoney(project.amount, options.currency))}</li>`
-    )
-    .join("");
-  const payBy = copy.paymentDeadline
-    ? `Please pay ${total} by ${copy.paymentDeadline}.`
-    : `Please pay ${total}.`;
-  const opening = `Thank you for registering for the ${themedCompetition(copy)}. Your registration ${options.submissionNumber} has been reviewed. ${payBy}`;
-  const judging =
-    "Please note that submissions without confirmed payment will not proceed to the judging stage.";
-  const close = `We appreciate your prompt attention and look forward to welcoming you to ${copy.name}.`;
-  const coOrganiser = coOrganiserSentence(copy);
-
+  const opening = `On behalf of the ${copy.name} committee, thank you for your registration in the ${copy.formalName} (${copy.name}).`;
+  const paymentNote = `${pgPayBy(copy)} After payment, open the link below to upload your proof of payment.`;
+  const judging = "Entries without confirmed payment will not proceed to judging.";
+  const close = `Thank you, and we look forward to welcoming you to ${copy.name}!`;
   await sendMail({
     to: options.to,
-    educationLevel: options.educationLevel,
+    educationLevel: "UNDERGRADUATE",
     subject: `${copy.name}: Registration Fee Payment (${options.submissionNumber})`,
     html: joinHtml([
-      greet.html,
-      INTRO_HTML,
+      PG_INTRO_HTML,
+      PG_PARTICIPANTS.html,
       `<p>${escapeHtml(opening)}</p>`,
-      "<p>Your registration details:</p>",
       details.html,
-      `<ul>${projectHtml}</ul>`,
+      `<ul>${PG_FEE_LINES.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`,
       instructions.html,
-      "<p>Once payment is made, open the link below to upload your receipt.</p>",
+      `<p>${escapeHtml(paymentNote)}</p>`,
       link.html,
       `<p>${escapeHtml(judging)}</p>`,
-      `<p>${escapeHtml(coOrganiser)}</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
       `<p>${escapeHtml(close)}</p>`,
-      signOffHtml(copy),
+      pgSignOffHtml(copy),
     ]),
     text: joinText([
-      greet.text,
-      INTRO_TEXT,
+      PG_INTRO_TEXT,
+      PG_PARTICIPANTS.text,
       opening,
-      `Your registration details:\n${details.text}`,
-      projectText,
+      details.text,
+      PG_FEE_LINES.join("\n"),
       instructions.text,
-      "Once payment is made, open the link below to upload your receipt.",
+      paymentNote,
       link.text,
       judging,
-      coOrganiser,
       contact,
       close,
-      signOffText(copy),
+      pgSignOffText(copy),
     ]),
   });
 }
@@ -949,8 +1439,9 @@ export async function sendNoPaymentDueEmail(options: {
   copy: CompetitionEmailCopy;
 }) {
   const { copy } = options;
+  const postgrad = options.educationLevel === "POSTGRADUATE";
   const greet = greeting(options.participantName);
-  const contact = contactSentence();
+  const contact = postgrad ? pgContactSentence() : ugContactSentence();
   const body = `Your registration ${options.submissionNumber} has been reviewed. No payment is due.`;
 
   await sendMail({
@@ -959,12 +1450,18 @@ export async function sendNoPaymentDueEmail(options: {
     subject: `${copy.name}: No Payment Due (${options.submissionNumber})`,
     html: joinHtml([
       greet.html,
-      INTRO_HTML,
+      PG_INTRO_HTML,
       `<p>${escapeHtml(body)}</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
-      signOffHtml(copy),
+      pgSignOffHtml(copy),
     ]),
-    text: joinText([greet.text, INTRO_TEXT, body, contact, signOffText(copy)]),
+    text: joinText([
+      greet.text,
+      PG_INTRO_TEXT,
+      body,
+      contact,
+      pgSignOffText(copy),
+    ]),
   });
 }
 
@@ -980,46 +1477,128 @@ export async function sendPaymentReceivedEmail(options: {
   copy: CompetitionEmailCopy;
   /** Extra amount the participant transferred, refunded outside the app. */
   overpaid?: { amount: number; currency: Currency };
+  registrationNumber?: string;
+  projectTitle?: string;
+  documentLinks?: { label: string; url: string }[];
 }) {
   const { copy } = options;
-  const greet = greeting(options.participantName);
-  const contact = contactSentence();
   const total = formatMoney(options.amount, options.currency);
-  const body = `We have received your payment of ${total} for registration ${options.submissionNumber}.`;
+  const attachment = {
+    filename: `${options.invoiceNumber}.pdf`,
+    content: options.invoicePdf,
+    contentType: "application/pdf",
+  };
+  if (options.educationLevel === "POSTGRADUATE") {
+    const contact = pgContactSentence();
+    const links = options.documentLinks ?? [];
+    const details = detailList([
+      ["Registration ID", options.registrationNumber || options.submissionNumber],
+      ["Research Title", options.projectTitle ?? ""],
+      ["Receipt No.", options.invoiceNumber],
+      ["Amount paid", total],
+      ...links.map((link): [string, string] => [link.label, link.url]),
+    ]);
+    const opening = "Thank you for your payment. Attached herewith is your official receipt.";
+    const deadline = copy.paymentDeadline
+      ? `Please complete your submission by ${copy.paymentDeadline}.`
+      : "Please complete your submission by the published deadline.";
+    const live = copy.judgingPeriod
+      ? `Your 5MT Live Presentation will be held on ${copy.judgingPeriod}; judges will award marks during the session.`
+      : "Your 5MT Live Presentation will be held on the published dates; judges will award marks during the session.";
+    const refund = options.overpaid
+      ? `You transferred ${formatMoney(options.overpaid.amount, options.overpaid.currency)} more than the amount due. The secretariat will refund the difference.`
+      : "";
+    const close = "We look forward to your submission!";
+    const linkHtml = links
+      .map(
+        (link) =>
+          `<li>${escapeHtml(link.label)}: <a href="${escapeHtml(link.url)}">${escapeHtml(link.url)}</a></li>`
+      )
+      .join("");
+    await sendMail({
+      to: options.to,
+      educationLevel: "POSTGRADUATE",
+      subject: `${copy.name}: Payment Confirmation and Submission Links (Postgraduate)`,
+      html: joinHtml([
+        PG_INTRO_HTML,
+        PG_PARTICIPANTS.html,
+        `<p>${escapeHtml(opening)}</p>`,
+        details.html,
+        linkHtml ? `<ul>${linkHtml}</ul>` : "",
+        refund ? `<p>${escapeHtml(refund)}</p>` : "",
+        `<p>${escapeHtml(deadline)}</p>`,
+        `<p>${escapeHtml(live)}</p>`,
+        contact ? `<p>${escapeHtml(contact)}</p>` : "",
+        `<p>${escapeHtml(close)}</p>`,
+        pgSignOffHtml(copy),
+      ]),
+      text: joinText([
+        PG_INTRO_TEXT,
+        PG_PARTICIPANTS.text,
+        opening,
+        details.text,
+        refund,
+        deadline,
+        live,
+        contact,
+        close,
+        pgSignOffText(copy),
+      ]),
+      attachments: [attachment],
+    });
+    return;
+  }
+  const contact = ugContactSentence();
+  const links = options.documentLinks ?? [];
+  const details = detailList([
+    ["Registration ID", options.registrationNumber || options.submissionNumber],
+    ["Project Title", options.projectTitle ?? ""],
+    ["Receipt No.", options.invoiceNumber],
+    ["Amount paid", total],
+    ...links.map((link): [string, string] => [link.label, link.url]),
+  ]);
+  const opening = "Thank you for your payment. Attached herewith is your official receipt.";
+  const deadline = copy.paymentDeadline
+    ? `Please complete your submission by ${copy.paymentDeadline}.`
+    : "Please complete your submission by the published deadline.";
   const refund = options.overpaid
     ? `You transferred ${formatMoney(options.overpaid.amount, options.overpaid.currency)} more than the amount due. The secretariat will refund the difference.`
     : "";
-  const invoice = `Your invoice ${options.invoiceNumber} is attached.`;
-
+  const close = "We look forward to your submission!";
+  const linkHtml = links
+    .map(
+      (link) =>
+        `<li>${escapeHtml(link.label)}: <a href="${escapeHtml(link.url)}">${escapeHtml(link.url)}</a></li>`
+    )
+    .join("");
   await sendMail({
     to: options.to,
-    educationLevel: options.educationLevel,
-    subject: `${copy.name}: Payment Received (${options.submissionNumber})`,
+    educationLevel: "UNDERGRADUATE",
+    subject: `${copy.name}: Payment Confirmation and Submission Links (Undergraduate)`,
     html: joinHtml([
-      greet.html,
-      INTRO_HTML,
-      `<p>${escapeHtml(body)}</p>`,
+      PG_INTRO_HTML,
+      PG_PARTICIPANTS.html,
+      `<p>${escapeHtml(opening)}</p>`,
+      details.html,
+      linkHtml ? `<ul>${linkHtml}</ul>` : "",
       refund ? `<p>${escapeHtml(refund)}</p>` : "",
-      `<p>${escapeHtml(invoice)}</p>`,
+      `<p>${escapeHtml(deadline)}</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
-      signOffHtml(copy),
+      `<p>${escapeHtml(close)}</p>`,
+      pgSignOffHtml(copy),
     ]),
     text: joinText([
-      greet.text,
-      INTRO_TEXT,
-      body,
+      PG_INTRO_TEXT,
+      PG_PARTICIPANTS.text,
+      opening,
+      details.text,
       refund,
-      invoice,
+      deadline,
       contact,
-      signOffText(copy),
+      close,
+      pgSignOffText(copy),
     ]),
-    attachments: [
-      {
-        filename: `${options.invoiceNumber}.pdf`,
-        content: options.invoicePdf,
-        contentType: "application/pdf",
-      },
-    ],
+    attachments: [attachment],
   });
 }
 
@@ -1034,37 +1613,74 @@ export async function sendUnderpaidEmail(options: {
   copy: CompetitionEmailCopy;
 }) {
   const { copy } = options;
-  const greet = greeting(options.participantName);
-  const contact = contactSentence();
   const balance = formatMoney(options.balance, options.currency);
   const instructions = paymentInstructions(copy.name, options.submissionNumber);
-  const link = uploadLink(options.payUrl, "Pay the balance");
-  const byDeadline = copy.paymentDeadline
-    ? ` by ${copy.paymentDeadline}`
-    : "";
+  if (options.educationLevel === "POSTGRADUATE") {
+    const contact = pgContactSentence();
+    const link = uploadLink(options.payUrl, "Upload your proof of payment");
+    const byDeadline = copy.paymentDeadline ? ` by ${copy.paymentDeadline}` : "";
+    const body = `We checked your transfer for registration ${options.submissionNumber}. It was ${balance} short of the amount due. Please transfer the remaining balance of ${balance}${byDeadline}, using ${options.submissionNumber} as the payment reference, then upload the new receipt.`;
+    const judging =
+      "Entries without confirmed payment will not proceed to the live presentation and judging.";
+    await sendMail({
+      to: options.to,
+      educationLevel: "POSTGRADUATE",
+      subject: `${copy.name}: Registration Fee Balance Due (${options.submissionNumber})`,
+      html: joinHtml([
+        PG_INTRO_HTML,
+        PG_PARTICIPANTS.html,
+        `<p>${escapeHtml(body)}</p>`,
+        `<ul>${PG_FEE_LINES.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`,
+        instructions.html,
+        link.html,
+        `<p>${escapeHtml(judging)}</p>`,
+        contact ? `<p>${escapeHtml(contact)}</p>` : "",
+        pgSignOffHtml(copy),
+      ]),
+      text: joinText([
+        PG_INTRO_TEXT,
+        PG_PARTICIPANTS.text,
+        body,
+        PG_FEE_LINES.join("\n"),
+        instructions.text,
+        link.text,
+        judging,
+        contact,
+        pgSignOffText(copy),
+      ]),
+    });
+    return;
+  }
+  const contact = ugContactSentence();
+  const link = uploadLink(options.payUrl, "Upload your proof of payment");
+  const byDeadline = copy.paymentDeadline ? ` by ${copy.paymentDeadline}` : "";
   const body = `We checked your transfer for registration ${options.submissionNumber}. It was ${balance} short of the amount due. Please transfer the remaining balance of ${balance}${byDeadline}, using ${options.submissionNumber} as the payment reference, then upload the new receipt.`;
-
+  const judging = "Entries without confirmed payment will not proceed to judging.";
   await sendMail({
     to: options.to,
-    educationLevel: options.educationLevel,
+    educationLevel: "UNDERGRADUATE",
     subject: `${copy.name}: Registration Fee Balance Due (${options.submissionNumber})`,
     html: joinHtml([
-      greet.html,
-      INTRO_HTML,
+      PG_INTRO_HTML,
+      PG_PARTICIPANTS.html,
       `<p>${escapeHtml(body)}</p>`,
+      `<ul>${PG_FEE_LINES.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`,
       instructions.html,
       link.html,
+      `<p>${escapeHtml(judging)}</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
-      signOffHtml(copy),
+      pgSignOffHtml(copy),
     ]),
     text: joinText([
-      greet.text,
-      INTRO_TEXT,
+      PG_INTRO_TEXT,
+      PG_PARTICIPANTS.text,
       body,
+      PG_FEE_LINES.join("\n"),
       instructions.text,
       link.text,
+      judging,
       contact,
-      signOffText(copy),
+      pgSignOffText(copy),
     ]),
   });
 }
@@ -1076,11 +1692,9 @@ export async function sendCampusInvitationEmail(options: {
   registerUrl: string;
   /** Registration window shown as "start – end". */
   registrationPeriod: string;
-  /** Named competition streams shown under Who can participate. */
-  participationStreams: string[];
-  /** Track lists keyed by stream heading (undergraduate / postgraduate). */
-  trackSections: { heading: string; tracks: string[] }[];
-  /** Competition document uploads used for deadline lines. */
+  /** Tracks for each education level the competition accepts. */
+  trackSections: { level: EducationLevel; tracks: string[] }[];
+  /** Competition document uploads used for the submission comparison. */
   documentRequirements?: DocumentRequirement[];
   poster?: {
     filename: string;
@@ -1089,92 +1703,221 @@ export async function sendCampusInvitationEmail(options: {
   };
 }) {
   const { copy } = options;
-  const contact = contactSentence();
-  const instructions = paymentInstructions(copy.name);
+  const levels =
+    options.trackSections.length > 0
+      ? options.trackSections.map((section) => section.level)
+      : (["UNDERGRADUATE", "POSTGRADUATE"] as EducationLevel[]);
+  const headers = levels.map((level) =>
+    level === "UNDERGRADUATE" ? "Undergraduate" : "Postgraduate"
+  );
+  const both = levels.length > 1;
+  const subjectTail = both
+    ? "Undergraduate and Postgraduate"
+    : headers[0];
   const opening = `We are pleased to invite you to participate in the ${themedCompetition(copy)}. The competition will be held online, with the Virtual Grand Finale and Closing Ceremony on ${copy.closingCeremony || "the announced closing date"}.`;
-  const about = `${copy.name} builds on KLIIC and i-CPEX. It offers a multidisciplinary platform to showcase projects, exchange research ideas, and engage with academic and industry evaluators. Please find the official poster attached to this email.`;
-  const whoText =
-    options.participationStreams.length > 0
-      ? options.participationStreams.map((line) => `- ${line}`).join("\n")
-      : "- See the registration website for eligibility";
-  const whoHtml =
-    options.participationStreams.length > 0
-      ? `<ul>${options.participationStreams
-          .map((line) => `<li>${escapeHtml(line)}</li>`)
-          .join("")}</ul>`
-      : "<p>See the registration website for eligibility.</p>";
-  const trackTextParts =
-    options.trackSections.length > 0
-      ? options.trackSections.map((section) => {
-          const lines =
-            section.tracks.length > 0
-              ? section.tracks.map((name) => `- ${name}`).join("\n")
-              : "- See the registration website for available tracks";
-          return `${section.heading}\n${lines}`;
-        })
-      : ["Tracks\n- See the registration website for available tracks"];
-  const trackHtmlParts =
-    options.trackSections.length > 0
-      ? options.trackSections.map((section) => {
-          const list =
-            section.tracks.length > 0
-              ? `<ul>${section.tracks
-                  .map((name) => `<li>${escapeHtml(name)}</li>`)
-                  .join("")}</ul>`
-              : "<p>See the registration website for available tracks.</p>";
-          return `<p><strong>${escapeHtml(section.heading)}</strong></p>${list}`;
-        })
-      : [
-          "<p><strong>Tracks</strong></p><p>See the registration website for available tracks.</p>",
-        ];
-  const documentDeadlines = copy.paymentDeadline
-    ? documentDeadlineLines(
-        options.documentRequirements ?? [],
-        copy.paymentDeadline
-      )
-    : [];
-  const dates = [
-    `Registration & Abstract Submission: ${options.registrationPeriod}`,
-    copy.paymentDeadline ? `Payment Deadline: ${copy.paymentDeadline}` : undefined,
-    ...documentDeadlines,
-    copy.judgingPeriod ? `Judging: ${copy.judgingPeriod}` : undefined,
-    copy.closingCeremony
-      ? `Closing Ceremony & Result Announcement: ${copy.closingCeremony}`
-      : undefined,
-  ]
-    .filter(Boolean)
-    .join("\n");
-  const why = [
-    "Present your innovation or research to a wider audience and receive feedback from academic and industry evaluators",
-    "Compete for awards including Best Video, Best Abstract, Best Poster, Best Presenter and Best Paper",
-    "Have your abstract published in an ISBN abstract book",
-    "Submit an optional full paper for review and possible publication in a special issue of the Journal of Computing Technologies and Creative Content (JTeC), subject to peer review and editorial acceptance",
-  ];
-  const close =
-    "We encourage you to share this invitation with your friends and colleagues and look forward to your participation.";
+  const aboutCategories = both
+    ? "The competition has two categories, and the requirements differ for each. Please refer to the details for your category below."
+    : "Please refer to the details for your category below.";
+  const posterNote = options.poster ? " The official poster is attached." : "";
+  const about = `${copy.name} builds on KLIIC and i-CPEX. It offers a multidisciplinary platform to share projects and research ideas and to engage with academic and industry evaluators. ${aboutCategories}${posterNote}`;
 
-  // Covers both streams, so it goes out from the undergraduate mailbox.
+  const docsFor = (level: EducationLevel) =>
+    requirementsForLevel(options.documentRequirements, level);
+  const kindOf = (requirement: DocumentRequirement) => {
+    const name = requirement.name.trim().toLowerCase();
+    if (name.includes("abstract")) return "abstract" as const;
+    if (name.includes("paper")) return "paper" as const;
+    return "presentation" as const;
+  };
+  const requirementFlag = (requirement: DocumentRequirement) => {
+    const when =
+      uploadTiming(requirement) === "BEFORE_PAYMENT"
+        ? ", submitted during registration"
+        : "";
+    return `${requirement.required ? "Compulsory" : "Optional"}${when}`;
+  };
+  const cellFor = (
+    level: EducationLevel,
+    kind: "abstract" | "paper" | "presentation"
+  ) => {
+    const matched = docsFor(level).filter((requirement) => kindOf(requirement) === kind);
+    if (matched.length === 0) return "";
+    if (kind === "abstract") return matched.map(requirementFlag).join("; ");
+    return matched
+      .map(
+        (requirement) =>
+          `${requirement.name.trim()} (${requirement.required ? "compulsory" : "optional"})`
+      )
+      .join("; ");
+  };
+  const tracksFor = (level: EducationLevel) => {
+    const tracks =
+      options.trackSections
+        .find((section) => section.level === level)
+        ?.tracks.map((name) => name.trim())
+        .filter(Boolean) ?? [];
+    return tracks.length > 0
+      ? tracks.join("\n")
+      : "See the registration website for available tracks";
+  };
+  const judged = (level: EducationLevel) => {
+    if (level === "UNDERGRADUATE") {
+      return copy.judgingPeriod
+        ? `Judges evaluate your video and abstract from ${copy.judgingPeriod}. No live session is required.`
+        : "Judges evaluate your video and abstract. No live session is required.";
+    }
+    return copy.judgingPeriod
+      ? `You present live for 5 minutes on Microsoft Teams on ${copy.judgingPeriod}. Judges award marks during your session.`
+      : "You present live for 5 minutes on Microsoft Teams. Judges award marks during your session.";
+  };
+  const awards = (level: EducationLevel) =>
+    level === "UNDERGRADUATE"
+      ? "Best Video, Best Abstract and Best Paper"
+      : "Best Presenter, Best Poster (Single Slide) and Best Paper";
+  const presentationNames = (level: EducationLevel) =>
+    docsFor(level)
+      .filter((requirement) => kindOf(requirement) === "presentation")
+      .map((requirement) => requirement.name.trim())
+      .filter(Boolean)
+      .join(", ");
+  const paperDeadline = (level: EducationLevel) => {
+    const papers = docsFor(level).filter((requirement) => kindOf(requirement) === "paper");
+    if (papers.length === 0) return "";
+    const optional = papers.every((requirement) => !requirement.required);
+    if (!copy.paymentDeadline) return optional ? "Optional" : "See the published deadline";
+    return optional ? `${copy.paymentDeadline} (optional)` : copy.paymentDeadline;
+  };
+
+  const rows = (
+    entries: { label: string; cells: string[] }[]
+  ) => entries.filter((row) => row.cells.some((cell) => cell.trim()));
+  const whoRows = rows([
+    {
+      label: "Competition",
+      cells: levels.map((level) => streamNameForLevel(copy, level)),
+    },
+    {
+      label: "Open to",
+      cells: levels.map((level) =>
+        level === "UNDERGRADUATE"
+          ? "Undergraduate students"
+          : "Master's and PhD students (assessed separately)"
+      ),
+    },
+    { label: "Tracks", cells: levels.map(tracksFor) },
+  ]);
+  const submitRows = rows([
+    { label: "Abstract", cells: levels.map((level) => cellFor(level, "abstract")) },
+    {
+      label: "Presentation",
+      cells: levels.map((level) => cellFor(level, "presentation")),
+    },
+    { label: "Full paper", cells: levels.map((level) => cellFor(level, "paper")) },
+    { label: "How you are judged", cells: levels.map(judged) },
+    { label: "Awards", cells: levels.map(awards) },
+  ]);
+  const dateRows = rows([
+    {
+      label: "Registration and abstract submission",
+      cells: levels.map(() => options.registrationPeriod),
+    },
+    {
+      label: "Payment deadline",
+      cells: levels.map(() => copy.paymentDeadline),
+    },
+    { label: "Presentation submission", cells: levels.map(presentationNames) },
+    { label: "Full paper submission", cells: levels.map(paperDeadline) },
+    {
+      label: "Judging",
+      cells: levels.map((level) =>
+        level === "UNDERGRADUATE"
+          ? copy.judgingPeriod
+            ? `${copy.judgingPeriod} (video and abstract)`
+            : "Video and abstract"
+          : copy.judgingPeriod
+            ? `${copy.judgingPeriod} (live presentation)`
+            : "Live presentation"
+      ),
+    },
+    {
+      label: "Closing Ceremony and result announcement",
+      cells: levels.map(() => copy.closingCeremony),
+    },
+  ]);
+
+  const tableHtml = (tableRows: { label: string; cells: string[] }[]) =>
+    `<table cellpadding="6" cellspacing="0" style="border-collapse:collapse"><tr><th style="border:1px solid #ccc;text-align:left"></th>${headers
+      .map(
+        (header) =>
+          `<th style="border:1px solid #ccc;text-align:left">${escapeHtml(header)}</th>`
+      )
+      .join("")}</tr>${tableRows
+      .map(
+        (row) =>
+          `<tr><td style="border:1px solid #ccc;vertical-align:top">${escapeHtml(row.label)}</td>${row.cells
+            .map(
+              (cell) =>
+                `<td style="border:1px solid #ccc;vertical-align:top">${escapeHtml(cell).replace(/\n/g, "<br>")}</td>`
+            )
+            .join("")}</tr>`
+      )
+      .join("")}</table>`;
+  const tableText = (tableRows: { label: string; cells: string[] }[]) =>
+    [
+      ["", ...headers].join(" | "),
+      ...tableRows.map((row) =>
+        [row.label, ...row.cells.map((cell) => cell.replace(/\n/g, ", "))].join(" | ")
+      ),
+    ].join("\n");
+
+  const paymentNote = copy.paymentDeadline
+    ? `Payment details will be provided in the Letter of Acceptance after you register. Payment deadline: ${copy.paymentDeadline}.`
+    : "Payment details will be provided in the Letter of Acceptance after you register.";
+  const why = [
+    "Present your work to a wider audience and receive feedback from academic and industry evaluators",
+    "Compete for awards in your category (see section 2)",
+    "Have your abstract published in an ISBN abstract book",
+    "Have your full paper reviewed for possible publication in a special issue of the Journal of Computing Technologies and Creative Content (JTeC), subject to peer review and editorial acceptance",
+  ];
+  const contacts = [
+    levels.includes("UNDERGRADUATE") && ugMailboxAddress()
+      ? `Undergraduate: ${ugMailboxAddress()}`
+      : "",
+    levels.includes("POSTGRADUATE") && pgMailboxAddress()
+      ? `Postgraduate: ${pgMailboxAddress()}`
+      : "",
+    optionalEnv("SECRETARIAT_PHONE")
+      ? `Phone: ${optionalEnv("SECRETARIAT_PHONE")}`
+      : "",
+  ].filter(Boolean);
+  const close =
+    "Please share this invitation with your friends and colleagues, and we look forward to your participation.";
+
+  // One letter covers every open category, so it goes out from the undergraduate mailbox.
   await sendMail({
     to: options.to,
-    subject: `Call for Participation: ${copy.name} (UniKL Students and Staff)`,
+    subject: `Invitation: ${copy.name} (${subjectTail})`,
     html: joinHtml([
       "<p>Dear Students and Colleagues,</p>",
       INTRO_HTML,
       `<p>${escapeHtml(opening)}</p>`,
       `<p>${escapeHtml(about)}</p>`,
       `<p>Register here: <a href="${escapeHtml(options.registerUrl)}">${escapeHtml(options.registerUrl)}</a></p>`,
-      "<p><strong>Who can participate</strong></p>",
-      whoHtml,
-      ...trackHtmlParts,
-      "<p><strong>Important dates</strong></p>",
-      `<p>${escapeHtml(dates).replace(/\n/g, "<br>")}</p>`,
-      "<p><strong>Registration fee</strong></p>",
-      "<ul><li>UniKL MIIT: RM100.00</li><li>Other UniKL Campuses: RM100.00</li></ul>",
-      "<p><strong>Payment</strong></p>",
-      instructions.html,
-      "<p><strong>Why participate</strong></p>",
+      "<p><strong>1. Who can participate</strong></p>",
+      tableHtml(whoRows),
+      "<p><strong>2. What you need to submit</strong></p>",
+      tableHtml(submitRows),
+      "<p><strong>3. Important dates</strong></p>",
+      tableHtml(dateRows),
+      "<p><strong>4. Registration fee</strong></p>",
+      "<p>UniKL MIIT and other UniKL campuses: RM100.00</p>",
+      `<p>${escapeHtml(paymentNote)}</p>`,
+      "<p><strong>5. Why participate</strong></p>",
       `<ul>${why.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`,
-      contact ? `<p>${escapeHtml(contact)}</p>` : "",
+      contacts.length ? "<p><strong>6. Contact us</strong></p>" : "",
+      contacts.length
+        ? `<p>${contacts.map((line) => escapeHtml(line)).join("<br>")}</p>`
+        : "",
       `<p>${escapeHtml(close)}</p>`,
       signOffHtml(copy),
     ]),
@@ -1184,13 +1927,12 @@ export async function sendCampusInvitationEmail(options: {
       opening,
       about,
       `Register here: ${options.registerUrl}`,
-      `Who can participate\n${whoText}`,
-      ...trackTextParts,
-      `Important dates\n${dates}`,
-      "Registration fee\nUniKL MIIT: RM100.00\nOther UniKL Campuses: RM100.00",
-      `Payment\n${instructions.text}`,
-      `Why participate\n${why.map((line) => `- ${line}`).join("\n")}`,
-      contact,
+      `1. Who can participate\n${tableText(whoRows)}`,
+      `2. What you need to submit\n${tableText(submitRows)}`,
+      `3. Important dates\n${tableText(dateRows)}`,
+      `4. Registration fee\nUniKL MIIT and other UniKL campuses: RM100.00\n${paymentNote}`,
+      `5. Why participate\n${why.map((line) => `- ${line}`).join("\n")}`,
+      contacts.length ? `6. Contact us\n${contacts.join("\n")}` : "",
       close,
       signOffText(copy),
     ]),
@@ -1219,64 +1961,110 @@ export async function sendPaymentReminderEmail(options: {
   copy: CompetitionEmailCopy;
 }) {
   const { copy } = options;
-  const greet = greeting(options.letter.participantName);
-  const contact = contactSentence();
+  if (options.educationLevel === "POSTGRADUATE") {
+    const contact = pgContactSentence();
+    const due = formatMoney(options.amount, options.currency);
+    const instructions = paymentInstructions(copy.name, options.submissionNumber);
+    const link = uploadLink(options.payUrl, "Upload your proof of payment");
+    const details = detailList([
+      ["Registration ID", options.letter.registrationNumber],
+      ["Category", options.letter.categoryLabel],
+      ["Fee", due],
+    ]);
+    const opening = options.isBalance
+      ? `We hope you are doing well. This is a gentle reminder that the remaining balance of ${due} for the entry below has not yet been received.`
+      : "We hope you are doing well. This is a gentle reminder that we have not yet received the registration fee for the entry below.";
+    const paymentNote = `${pgPayBy(copy)} After payment, open the link below to upload your proof of payment.`;
+    const judging =
+      "Entries without confirmed payment will not proceed to the live presentation and judging.";
+    const alreadyPaid =
+      "If you have already submitted your proof of payment, please disregard this reminder.";
+    await sendMail({
+      to: options.to,
+      educationLevel: "POSTGRADUATE",
+      subject: `Friendly Reminder: ${copy.name} Registration Fee Payment (Postgraduate)`,
+      html: joinHtml([
+        PG_INTRO_HTML,
+        PG_PARTICIPANTS.html,
+        `<p>${escapeHtml(opening)}</p>`,
+        details.html,
+        `<ul>${PG_FEE_LINES.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`,
+        instructions.html,
+        `<p>${escapeHtml(paymentNote)}</p>`,
+        link.html,
+        `<p>${escapeHtml(judging)}</p>`,
+        `<p>${escapeHtml(alreadyPaid)}</p>`,
+        contact ? `<p>${escapeHtml(contact)}</p>` : "",
+        "<p>Thank you.</p>",
+        pgSignOffHtml(copy),
+      ]),
+      text: joinText([
+        PG_INTRO_TEXT,
+        PG_PARTICIPANTS.text,
+        opening,
+        details.text,
+        PG_FEE_LINES.join("\n"),
+        instructions.text,
+        paymentNote,
+        link.text,
+        judging,
+        alreadyPaid,
+        contact,
+        "Thank you.",
+        pgSignOffText(copy),
+      ]),
+    });
+    return;
+  }
+  const contact = ugContactSentence();
   const due = formatMoney(options.amount, options.currency);
   const instructions = paymentInstructions(copy.name, options.submissionNumber);
-  const link = uploadLink(options.payUrl, "Upload your receipt");
+  const link = uploadLink(options.payUrl, "Upload your proof of payment");
   const details = detailList([
     ["Registration ID", options.letter.registrationNumber],
-    ["Name", options.letter.participantName],
-    ["Institution", options.letter.institutionName],
     ["Category", options.letter.categoryLabel],
-    ["Payment deadline", copy.paymentDeadline],
+    ["Fee", due],
   ]);
   const opening = options.isBalance
-    ? `Thank you for registering for the ${themedCompetition(copy)}. This is a friendly reminder that the remaining balance of ${due} is still due for registration ${options.submissionNumber}.`
-    : `Thank you for registering for the ${themedCompetition(copy)}. This is a friendly reminder that our records show your registration fee of ${due} has not yet been received.`;
-  const alreadyPaid = options.isBalance
-    ? "If you have already transferred the remaining balance, upload the new receipt using the link below. If we already have it, please disregard this reminder."
-    : "If you have already made the payment, upload your receipt using the link below. If we already have it, please disregard this reminder.";
-  const judging =
-    "Please note that submissions without confirmed payment will not proceed to the judging/evaluation stage.";
-  const close = `We appreciate your prompt attention and look forward to welcoming you to ${copy.name}.`;
-  const coOrganiser = coOrganiserSentence(copy);
-  const subject = copy.paymentDeadline
-    ? `Reminder: ${copy.name} Registration Fee Payment (Deadline ${copy.paymentDeadline})`
-    : `Reminder: ${copy.name} Registration Fee Payment`;
-
+    ? `We hope you are doing well. This is a gentle reminder that the remaining balance of ${due} for the entry below has not yet been received.`
+    : "We hope you are doing well. This is a gentle reminder that we have not yet received the registration fee for the entry below.";
+  const paymentNote = `${pgPayBy(copy)} After payment, open the link below to upload your proof of payment.`;
+  const judging = "Entries without confirmed payment will not proceed to judging.";
+  const alreadyPaid =
+    "If you have already submitted your proof of payment, please disregard this reminder.";
   await sendMail({
     to: options.to,
-    educationLevel: options.educationLevel,
-    subject,
+    educationLevel: "UNDERGRADUATE",
+    subject: `Friendly Reminder: ${copy.name} Registration Fee Payment (Undergraduate)`,
     html: joinHtml([
-      greet.html,
-      INTRO_HTML,
+      PG_INTRO_HTML,
+      PG_PARTICIPANTS.html,
       `<p>${escapeHtml(opening)}</p>`,
-      "<p>Your registration details:</p>",
       details.html,
+      `<ul>${PG_FEE_LINES.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`,
       instructions.html,
-      `<p>${escapeHtml(alreadyPaid)}</p>`,
+      `<p>${escapeHtml(paymentNote)}</p>`,
       link.html,
       `<p>${escapeHtml(judging)}</p>`,
-      `<p>${escapeHtml(coOrganiser)}</p>`,
+      `<p>${escapeHtml(alreadyPaid)}</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
-      `<p>${escapeHtml(close)}</p>`,
-      signOffHtml(copy),
+      "<p>Thank you.</p>",
+      pgSignOffHtml(copy),
     ]),
     text: joinText([
-      greet.text,
-      INTRO_TEXT,
+      PG_INTRO_TEXT,
+      PG_PARTICIPANTS.text,
       opening,
-      `Your registration details:\n${details.text}`,
+      details.text,
+      PG_FEE_LINES.join("\n"),
       instructions.text,
-      alreadyPaid,
+      paymentNote,
       link.text,
       judging,
-      coOrganiser,
+      alreadyPaid,
       contact,
-      close,
-      signOffText(copy),
+      "Thank you.",
+      pgSignOffText(copy),
     ]),
   });
 }
@@ -1297,96 +2085,64 @@ export async function sendLivePresentationInviteEmail(options: {
   copy: CompetitionEmailCopy;
 }) {
   const { copy } = options;
-  const greet = greeting(options.participantName);
-  const contact = contactSentence();
-  const secretariatEmail = optionalEnv("SECRETARIAT_EMAIL");
+  const contact = pgContactSentence();
   const sessionDate = formatEmailDate(options.sessionDate);
   const sessionTime = formatEmailTime(options.sessionTime);
   const replyBy = formatEmailDate(options.replyBy);
-  const opening = `Congratulations! We are pleased to invite you to present live at the Five-Minute Thesis (5MT) Competition as part of the ${themedCompetition(copy)}.`;
+  const displayName = `${options.registrationNumber} – ${options.participantName.trim() || "Participant"}`;
+  const opening = `Congratulations! We are pleased to invite you to present at the ${copy.name} 5MT Live Presentation.`;
   const details = detailList([
     ["Registration ID", options.registrationNumber],
-    ["Level", "Postgraduate"],
-    ["Track", options.trackName],
     ["Research Title", options.projectTitle],
+    ["Category", options.trackName],
+    [
+      "Date and time",
+      [sessionDate, sessionTime ? `${sessionTime} (GMT+8)` : ""].filter(Boolean).join(", "),
+    ],
+    ["Platform", `${options.platform}: ${options.meetingUrl}`],
+    ["Your slot", String(options.presentationOrder)],
   ]);
-  const session = detailList([
-    ["Date", sessionDate],
-    ["Time", sessionTime ? `${sessionTime} (Malaysia Time, GMT+8)` : ""],
-    ["Platform", options.platform],
-    ["Meeting Link", options.meetingUrl],
-    ["Presentation order", String(options.presentationOrder)],
-  ]);
-  const guidelines = [
-    "Your presentation must not exceed five (5) minutes.",
-    "Use only the single slide you have submitted; no additional slides, videos or props are allowed.",
-    "Explain your research and its significance in a way that a non-specialist audience can understand.",
-    "Master's and PhD participants will be assessed separately.",
+  const rules = [
+    "Present in English within five (5) minutes; poems, raps and songs are not permitted",
+    "Use only the single slide you submitted; videos and props are not allowed",
+    `Join ${options.joinMinutes} minutes early with a working camera and microphone; set your display name as “${displayName}”`,
+    "Judges award marks during the session; Master's and PhD participants are assessed separately",
   ];
-  const joinMinutes = options.joinMinutes;
-  const technical = [
-    `Please join the session at least ${joinMinutes} minute${joinMinutes === 1 ? "" : "s"} before your slot to allow for a technical check.`,
-    "Use a stable internet connection, a working camera, and a usable microphone in a quiet location.",
-    `Please rename your display name to: ${options.registrationNumber} – ${options.participantName.trim() || "Participant"}.`,
-  ];
-  const confirm = secretariatEmail
-    ? `Please confirm your attendance by replying to this email before ${replyBy}. If you are unable to attend the live session, please inform us as soon as possible at ${secretariatEmail}.`
-    : `Please confirm your attendance by replying to this email before ${replyBy}. If you are unable to attend the live session, please inform the secretariat as soon as possible.`;
-  const results = copy.closingCeremony
-    ? `The results will be announced at the Closing Ceremony on ${copy.closingCeremony}.`
-    : "The results will be announced at the Closing Ceremony.";
-  const close =
-    "We look forward to your research presentation and wish you the best of luck.";
+  const confirm = `Please confirm your attendance by ${replyBy}.`;
+  const close = "All the best!";
+  const rulesHtml = `<ul>${rules.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`;
   const meetingLink = {
     text: options.meetingUrl,
     html: `<p><a href="${escapeHtml(options.meetingUrl)}">Join the live session</a></p>`,
   };
-  const guidelinesText = guidelines.map((line) => `- ${line}`).join("\n");
-  const technicalText = technical.map((line) => `- ${line}`).join("\n");
-  const guidelinesHtml = `<ul>${guidelines
-    .map((line) => `<li>${escapeHtml(line)}</li>`)
-    .join("")}</ul>`;
-  const technicalHtml = `<ul>${technical
-    .map((line) => `<li>${escapeHtml(line)}</li>`)
-    .join("")}</ul>`;
 
   await sendMail({
     to: options.to,
     educationLevel: "POSTGRADUATE",
-    subject: `Invitation: ${copy.name} 5MT Live Presentation (Postgraduate)`,
+    subject: `Invitation: ${copy.name} 5MT Live Presentation`,
     html: joinHtml([
-      greet.html,
-      INTRO_HTML,
+      PG_INTRO_HTML,
+      PG_PARTICIPANTS.html,
       `<p>${escapeHtml(opening)}</p>`,
-      "<p>Your presentation details:</p>",
       details.html,
-      "<p>Live session details:</p>",
-      session.html,
       meetingLink.html,
-      "<p><strong>Presentation guidelines</strong></p>",
-      guidelinesHtml,
-      "<p><strong>Technical requirements</strong></p>",
-      technicalHtml,
+      rulesHtml,
       `<p>${escapeHtml(confirm)}</p>`,
-      `<p>${escapeHtml(results)}</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
       `<p>${escapeHtml(close)}</p>`,
-      signOffHtml(copy),
+      pgSignOffHtml(copy),
     ]),
     text: joinText([
-      greet.text,
-      INTRO_TEXT,
+      PG_INTRO_TEXT,
+      PG_PARTICIPANTS.text,
       opening,
-      `Your presentation details:\n${details.text}`,
-      `Live session details:\n${session.text}`,
+      details.text,
       meetingLink.text,
-      `Presentation guidelines\n${guidelinesText}`,
-      `Technical requirements\n${technicalText}`,
+      rules.map((line) => `- ${line}`).join("\n"),
       confirm,
-      results,
       contact,
       close,
-      signOffText(copy),
+      pgSignOffText(copy),
     ]),
   });
 }
@@ -1453,64 +2209,80 @@ export async function sendClosingCeremonyParticipantEmail(options: {
   copy: CompetitionEmailCopy;
 }) {
   const { copy } = options;
-  const greet = greeting(options.participantName);
-  const contact = contactSentence();
+  if (options.educationLevel === "POSTGRADUATE") {
+    const contact = pgContactSentence();
+    const replyBy = formatEmailDate(options.replyBy);
+    const event = closingCeremonyEvent(options);
+    const opening = `We are pleased to invite you to the ${copy.name} Closing Ceremony and Result Announcement.`;
+    const awards =
+      "Awards: Best Abstract, Best Poster, Best Presenter and Best Paper.";
+    const attend = `Please register your attendance at ${options.attendanceUrl} by ${replyBy}.`;
+    const close = "We hope to see you there!";
+    await sendMail({
+      to: options.to,
+      educationLevel: "POSTGRADUATE",
+      subject: `Invitation: ${copy.name} Closing Ceremony (Postgraduate)`,
+      html: joinHtml([
+        PG_INTRO_HTML,
+        PG_PARTICIPANTS.html,
+        `<p>${escapeHtml(opening)}</p>`,
+        event.details.html,
+        event.meeting.html,
+        `<p>${escapeHtml(awards)}</p>`,
+        `<p>Please register your attendance at <a href="${escapeHtml(options.attendanceUrl)}">${escapeHtml(options.attendanceUrl)}</a> by ${escapeHtml(replyBy)}.</p>`,
+        contact ? `<p>${escapeHtml(contact)}</p>` : "",
+        `<p>${escapeHtml(close)}</p>`,
+        pgSignOffHtml(copy),
+      ]),
+      text: joinText([
+        PG_INTRO_TEXT,
+        PG_PARTICIPANTS.text,
+        opening,
+        event.details.text,
+        event.meeting.text,
+        awards,
+        attend,
+        contact,
+        close,
+        pgSignOffText(copy),
+      ]),
+    });
+    return;
+  }
+  const contact = ugContactSentence();
   const replyBy = formatEmailDate(options.replyBy);
-  const opening = `Thank you for taking part in the ${themedCompetition(copy)}. We are pleased to invite you to the Closing Ceremony and Results Announcement.`;
   const event = closingCeremonyEvent(options);
-  const highlights = bulletList([
-    "Opening remarks",
-    "Announcement of winners for the competition awards",
-    "Recognition of participating institutions and Co-Organisers",
-    "Closing remarks",
-  ]);
-  const awards =
-    "The winners of Best Video, Best Abstract, Best Poster (Single Slide), Best Presenter, and Best Paper will be announced during the ceremony. Digital certificates will be issued to participants by email after the ceremony.";
-  const early =
-    options.mode === "PHYSICAL"
-      ? `Arrive at least ${ceremonyMinutePhrase(options.joinMinutes)} before the start time.`
-      : `Join the session at least ${ceremonyMinutePhrase(options.joinMinutes)} before the start time.`;
-  const displayName = `Rename your display name to: ${options.registrationNumber} – ${options.participantName.trim() || "Participant"}.`;
-  const attendText = `Register your attendance at ${options.attendanceUrl} by ${replyBy}.`;
-  const attendHtml = `<li>Register your attendance at <a href="${escapeHtml(options.attendanceUrl)}">${escapeHtml(options.attendanceUrl)}</a> by ${escapeHtml(replyBy)}.</li>`;
-  const joinHeading = options.mode === "PHYSICAL" ? "To attend, please:" : "To join, please:";
-  const stepsText = [attendText, early, displayName].map((line) => `- ${line}`).join("\n");
-  const stepsHtml = `<ul>${attendHtml}<li>${escapeHtml(early)}</li><li>${escapeHtml(displayName)}</li></ul>`;
-  const close =
-    "We hope to see you at the ceremony and look forward to celebrating your efforts and achievements.";
-
+  const opening = `We are pleased to invite you to the ${copy.name} Closing Ceremony and Result Announcement.`;
+  const awards = "Awards: Best Video, Best Abstract and Best Paper.";
+  const attend = `Please register your attendance at ${options.attendanceUrl} by ${replyBy}.`;
+  const close = "We hope to see you there!";
   await sendMail({
     to: options.to,
-    educationLevel: options.educationLevel,
-    subject: `Invitation: ${copy.name} Closing Ceremony and Result Announcement`,
+    educationLevel: "UNDERGRADUATE",
+    subject: `Invitation: ${copy.name} Closing Ceremony (Undergraduate)`,
     html: joinHtml([
-      greet.html,
-      INTRO_HTML,
+      PG_INTRO_HTML,
+      PG_PARTICIPANTS.html,
       `<p>${escapeHtml(opening)}</p>`,
-      "<p>Event details:</p>",
       event.details.html,
       event.meeting.html,
-      "<p><strong>Programme highlights</strong></p>",
-      highlights.html,
       `<p>${escapeHtml(awards)}</p>`,
-      `<p>${escapeHtml(joinHeading)}</p>`,
-      stepsHtml,
+      `<p>Please register your attendance at <a href="${escapeHtml(options.attendanceUrl)}">${escapeHtml(options.attendanceUrl)}</a> by ${escapeHtml(replyBy)}.</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
       `<p>${escapeHtml(close)}</p>`,
-      signOffHtml(copy),
+      pgSignOffHtml(copy),
     ]),
     text: joinText([
-      greet.text,
-      INTRO_TEXT,
+      PG_INTRO_TEXT,
+      PG_PARTICIPANTS.text,
       opening,
-      `Event details:\n${event.details.text}`,
+      event.details.text,
       event.meeting.text,
-      `Programme highlights\n${highlights.text}`,
       awards,
-      `${joinHeading}\n${stepsText}`,
+      attend,
       contact,
       close,
-      signOffText(copy),
+      pgSignOffText(copy),
     ]),
   });
 }
@@ -1529,50 +2301,77 @@ export async function sendClosingCeremonyJudgeEmail(options: {
   copy: CompetitionEmailCopy;
 }) {
   const { copy } = options;
-  const greet = greeting(options.judgeName);
-  const contact = contactSentence();
+  if (options.educationLevel === "POSTGRADUATE") {
+    const greet = greeting(options.judgeName);
+    const contact = pgContactSentence();
+    const replyBy = formatEmailDate(options.replyBy);
+    const event = closingCeremonyEvent(options);
+    const opening =
+      "Thank you for your contribution as a judge. We are pleased to invite you to the Closing Ceremony and Result Announcement.";
+    const confirm = `Kindly confirm your attendance by ${replyBy}.`;
+    const close = "We hope to see you there.";
+    await sendMail({
+      to: options.to,
+      educationLevel: "POSTGRADUATE",
+      subject: `Invitation: ${copy.name} Closing Ceremony – Postgraduate Judges`,
+      html: joinHtml([
+        PG_INTRO_HTML,
+        greet.html,
+        `<p>${escapeHtml(opening)}</p>`,
+        event.details.html,
+        event.meeting.html,
+        `<p>${escapeHtml(confirm)}</p>`,
+        contact ? `<p>${escapeHtml(contact)}</p>` : "",
+        `<p>${escapeHtml(close)}</p>`,
+        pgSignOffHtml(copy),
+      ]),
+      text: joinText([
+        PG_INTRO_TEXT,
+        greet.text,
+        opening,
+        event.details.text,
+        event.meeting.text,
+        confirm,
+        contact,
+        close,
+        pgSignOffText(copy),
+      ]),
+    });
+    return;
+  }
+  const contact = ugContactSentence();
   const replyBy = formatEmailDate(options.replyBy);
-  const opening = `Thank you for your valuable contribution as a Judge for the ${themedCompetition(copy)}. On behalf of the organising committee, we are pleased to invite you to the Closing Ceremony and Result Announcement.`;
+  const greet = greeting(options.judgeName);
   const event = closingCeremonyEvent(options);
-  const highlights = bulletList([
-    "Opening remarks",
-    "Announcement of winners for the competition awards",
-    "Recognition of judges and participating institutions",
-    "Closing remarks",
-  ]);
-  const confirm = `Please confirm your attendance by ${replyBy} by replying to this email. A digital certificate of appreciation will be issued to judges by email after the ceremony.`;
-  const close =
-    "We sincerely appreciate your support and hope you can join us to celebrate the participants' achievements.";
-
+  const opening =
+    "Thank you for your contribution as a judge. We are pleased to invite you to the Closing Ceremony and Result Announcement.";
+  const confirm = `Kindly confirm your attendance by ${replyBy}.`;
+  const close = "We hope to see you there.";
   await sendMail({
     to: options.to,
-    educationLevel: options.educationLevel,
-    subject: `Invitation: ${copy.name} Closing Ceremony and Result Announcement (Judges)`,
+    educationLevel: "UNDERGRADUATE",
+    subject: `Invitation: ${copy.name} Closing Ceremony – Undergraduate Judges`,
     html: joinHtml([
+      PG_INTRO_HTML,
       greet.html,
-      INTRO_HTML,
       `<p>${escapeHtml(opening)}</p>`,
-      "<p>Event details:</p>",
       event.details.html,
       event.meeting.html,
-      "<p><strong>Programme highlights</strong></p>",
-      highlights.html,
       `<p>${escapeHtml(confirm)}</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
       `<p>${escapeHtml(close)}</p>`,
-      signOffHtml(copy),
+      pgSignOffHtml(copy),
     ]),
     text: joinText([
+      PG_INTRO_TEXT,
       greet.text,
-      INTRO_TEXT,
       opening,
-      `Event details:\n${event.details.text}`,
+      event.details.text,
       event.meeting.text,
-      `Programme highlights\n${highlights.text}`,
       confirm,
       contact,
       close,
-      signOffText(copy),
+      pgSignOffText(copy),
     ]),
   });
 }
@@ -1608,84 +2407,110 @@ export async function sendDocumentUploadReminderEmail(options: {
   copy: CompetitionEmailCopy;
 }) {
   const { copy } = options;
-  const greet = greeting(options.participantName);
-  const contact = contactSentence();
+  if (options.educationLevel === "POSTGRADUATE") {
+    const contact = pgContactSentence();
+    const phrase = documentNamePhrase(options.requirements);
+    const details = detailList([
+      ["Registration ID", options.registrationNumber],
+      ["Research Title", options.projectTitle],
+      ["Category", options.trackName || streamNameForLevel(copy, "POSTGRADUATE")],
+    ]);
+    const due = copy.paymentDeadline
+      ? `Please submit the following by ${copy.paymentDeadline}:`
+      : "Please submit the following:";
+    const items = options.requirements
+      .map((requirement) => {
+        const optional = requirement.required ? "compulsory" : "optional";
+        return `${requirement.name.trim()} (${optional})`;
+      })
+      .join("\n");
+    const link = uploadLink(options.uploadUrl, "Submission link");
+    const opening =
+      "We hope you are doing well. This is a gentle reminder to submit your work for the entry below.";
+    const close = "We look forward to receiving your research submission soon!";
+    await sendMail({
+      to: options.to,
+      educationLevel: "POSTGRADUATE",
+      subject: `Friendly Reminder: ${copy.name} Submission Deadline for ${phrase}`,
+      html: joinHtml([
+        PG_INTRO_HTML,
+        PG_PARTICIPANTS.html,
+        `<p>${escapeHtml(opening)}</p>`,
+        details.html,
+        `<p>${escapeHtml(due)}</p>`,
+        `<ul>${options.requirements
+          .map((requirement) => {
+            const optional = requirement.required ? "compulsory" : "optional";
+            return `<li>${escapeHtml(requirement.name.trim())} (${optional})</li>`;
+          })
+          .join("")}</ul>`,
+        link.html,
+        contact ? `<p>${escapeHtml(contact)}</p>` : "",
+        `<p>${escapeHtml(close)}</p>`,
+        pgSignOffHtml(copy),
+      ]),
+      text: joinText([
+        PG_INTRO_TEXT,
+        PG_PARTICIPANTS.text,
+        opening,
+        details.text,
+        due,
+        items,
+        link.text,
+        contact,
+        close,
+        pgSignOffText(copy),
+      ]),
+    });
+    return;
+  }
+  const contact = ugContactSentence();
   const phrase = documentNamePhrase(options.requirements);
-  const stream = streamNameForLevel(copy, options.educationLevel);
   const details = detailList([
     ["Registration ID", options.registrationNumber],
-    ["Category", stream],
-    ["Track", options.trackName],
+    ["Category", options.trackName],
     ["Project Title", options.projectTitle],
   ]);
-  const deadlines = copy.paymentDeadline
-    ? documentDeadlineLines(options.requirements, copy.paymentDeadline, {
-        includeAbstract: true,
-      })
-    : options.requirements.map((requirement) => {
-        const optional = requirement.required ? "" : " (optional)";
-        return `${requirement.name.trim()} Submission${optional}`;
-      });
-  const deadlineIntro = "Please note the following submission deadlines:";
-  const numbered = options.requirements
-    .map((requirement, index) => {
+  const due = copy.paymentDeadline
+    ? `Submission deadline: ${copy.paymentDeadline}`
+    : "Please submit by the published deadline.";
+  const items = options.requirements
+    .map((requirement) => {
       const optional = requirement.required ? "compulsory" : "optional";
-      return `${index + 1}. ${requirement.name.trim()} (${optional})`;
+      return `${requirement.name.trim()} (${optional})`;
     })
     .join("\n");
   const link = uploadLink(options.uploadUrl, "Upload your documents");
-  const opening = `This is a friendly reminder for ${stream} participants of the ${themedCompetition(copy)}.`;
-  const uploadNote =
-    "Open the link below to upload every document listed for this project. The page closes after you submit. To replace a file after that, contact the secretariat.";
-  const late =
-    "Late submissions will not be accepted, so we encourage you to upload your files early to avoid last-minute technical issues.";
-  const nextSteps = [
-    "What comes next",
-    copy.judgingPeriod
-      ? options.educationLevel === "POSTGRADUATE"
-        ? `Judging Period: ${copy.judgingPeriod} (Master's and PhD participants are assessed separately.)`
-        : `Judging Period: ${copy.judgingPeriod}`
-      : undefined,
-    copy.closingCeremony
-      ? `Closing Ceremony & Result Announcement: ${copy.closingCeremony}`
-      : undefined,
-  ]
-    .filter(Boolean)
-    .join("\n");
-
+  const opening =
+    "We hope you are doing well. This is a gentle reminder that we have not yet received your submission.";
+  const close = "We look forward to receiving your project submission soon!";
   await sendMail({
     to: options.to,
-    educationLevel: options.educationLevel,
-    subject: `Reminder: ${copy.name} ${phrase} Submission`,
+    educationLevel: "UNDERGRADUATE",
+    subject: `Friendly Reminder: ${copy.name} Submission Deadline for ${phrase}`,
     html: joinHtml([
-      greet.html,
-      INTRO_HTML,
+      PG_INTRO_HTML,
+      PG_PARTICIPANTS.html,
       `<p>${escapeHtml(opening)}</p>`,
-      "<p>Your registration details:</p>",
       details.html,
-      `<p>${escapeHtml(deadlineIntro)}</p>`,
-      `<p>${escapeHtml(deadlines.join("\n")).replace(/\n/g, "<br>")}</p>`,
-      `<p>${escapeHtml(numbered).replace(/\n/g, "<br>")}</p>`,
-      `<p>${escapeHtml(uploadNote)}</p>`,
+      `<p>${escapeHtml(due)}</p>`,
+      `<p>${escapeHtml(items).replace(/\n/g, "<br>")}</p>`,
       link.html,
-      nextSteps ? `<p>${escapeHtml(nextSteps).replace(/\n/g, "<br>")}</p>` : "",
-      `<p>${escapeHtml(late)}</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
-      signOffHtml(copy),
+      `<p>${escapeHtml(close)}</p>`,
+      pgSignOffHtml(copy),
     ]),
     text: joinText([
-      greet.text,
-      INTRO_TEXT,
+      PG_INTRO_TEXT,
+      PG_PARTICIPANTS.text,
       opening,
-      `Your registration details:\n${details.text}`,
-      `${deadlineIntro}\n${deadlines.join("\n")}`,
-      numbered,
-      uploadNote,
+      details.text,
+      due,
+      items,
       link.text,
-      nextSteps,
-      late,
       contact,
-      signOffText(copy),
+      close,
+      pgSignOffText(copy),
     ]),
   });
 }
@@ -1705,81 +2530,98 @@ export async function sendDocumentSubmissionReceivedEmail(options: {
   copy: CompetitionEmailCopy;
 }) {
   const { copy } = options;
-  const greet = greeting(options.participantName);
-  const contact = contactSentence();
-  const phrase = documentNamePhrase(options.requirements);
-  const stream = streamNameForLevel(copy, options.educationLevel);
-  const receivedOn = formatEmailDate(options.receivedAt);
+  if (options.educationLevel === "POSTGRADUATE") {
+    const contact = pgContactSentence();
+    const receivedOn = formatEmailDate(options.receivedAt);
+    const received = new Set(options.receivedIds);
+    const items = options.requirements.map((requirement) => {
+      const optional = requirement.required ? "" : " (optional)";
+      const status = received.has(requirement.id)
+        ? `Received on ${receivedOn}`
+        : "Not submitted";
+      return `${requirement.name.trim()}${optional}: ${status}`;
+    });
+    const details = detailList([
+      ["Registration ID", options.registrationNumber],
+      ["Research Title", options.projectTitle],
+      ["Category", options.trackName || streamNameForLevel(copy, "POSTGRADUATE")],
+      ...options.requirements.map((requirement): [string, string] => {
+        const status = received.has(requirement.id)
+          ? `Received on ${receivedOn}`
+          : "Not submitted";
+        return [requirement.name.trim(), status];
+      }),
+    ]);
+    const opening =
+      "Thank you. We are pleased to confirm that we have received your submission.";
+    const live = pgLivePresentationWhen(copy);
+    const close = "Thank you, and all the best!";
+    await sendMail({
+      to: options.to,
+      educationLevel: "POSTGRADUATE",
+      subject: `${copy.name}: Submission Received (Postgraduate)`,
+      html: joinHtml([
+        PG_INTRO_HTML,
+        PG_PARTICIPANTS.html,
+        `<p>${escapeHtml(opening)}</p>`,
+        details.html,
+        `<p>${escapeHtml(live)}</p>`,
+        contact ? `<p>${escapeHtml(contact)}</p>` : "",
+        `<p>${escapeHtml(close)}</p>`,
+        pgSignOffHtml(copy),
+      ]),
+      text: joinText([
+        PG_INTRO_TEXT,
+        PG_PARTICIPANTS.text,
+        opening,
+        details.text,
+        items.join("\n"),
+        live,
+        contact,
+        close,
+        pgSignOffText(copy),
+      ]),
+    });
+    return;
+  }
+  const contact = ugContactSentence();
   const details = detailList([
     ["Registration ID", options.registrationNumber],
-    ["Category", stream],
-    ["Track", options.trackName],
     ["Project Title", options.projectTitle],
   ]);
   const received = new Set(options.receivedIds);
   const items = options.requirements.map((requirement) => {
-    const optional = requirement.required ? "" : " (optional)";
-    const status = received.has(requirement.id)
-      ? `Received on ${receivedOn}`
-      : "Not submitted";
-    return `${requirement.name.trim()}${optional}: ${status}`;
+    const status = received.has(requirement.id) ? "Received" : "Not submitted";
+    return `${requirement.name.trim()}: ${status}`;
   });
-  const opening = `Thank you for participating in the ${themedCompetition(copy)}. We are pleased to confirm that your submission has been received successfully.`;
-  const publication = paperPublicationNote(options.requirements);
-  const replaceBy = copy.paymentDeadline
-    ? `If you wish to correct or replace your submission, please contact the secretariat before the submission deadline of ${copy.paymentDeadline}.`
-    : "If you wish to correct or replace your submission, please contact the secretariat.";
-  const nextSteps = [
-    "What happens next",
-    copy.judgingPeriod
-      ? options.educationLevel === "POSTGRADUATE"
-        ? `Judging Period: ${copy.judgingPeriod} (Master's and PhD participants are assessed separately.)`
-        : `Judging Period: ${copy.judgingPeriod}`
-      : undefined,
-    copy.closingCeremony
-      ? `Closing Ceremony & Result Announcement: ${copy.closingCeremony}`
-      : undefined,
-  ]
-    .filter(Boolean)
-    .join("\n");
-  const close =
-    options.educationLevel === "POSTGRADUATE"
-      ? "Well done on completing your submission, and all the best as your research goes forward to the judges."
-      : "Thank you for your submission, and we wish you every success in the judging round.";
-
+  const opening = "Thank you. We have received your submission.";
+  const judging = ugJudgingWhen(copy);
+  const close = "Thank you, and all the best!";
   await sendMail({
     to: options.to,
-    educationLevel: options.educationLevel,
-    subject: `${copy.name}: ${phrase} Submission Successful`,
+    educationLevel: "UNDERGRADUATE",
+    subject: `${copy.name}: Submission Received (Undergraduate)`,
     html: joinHtml([
-      greet.html,
-      INTRO_HTML,
+      PG_INTRO_HTML,
+      PG_PARTICIPANTS.html,
       `<p>${escapeHtml(opening)}</p>`,
-      "<p>Submission details:</p>",
       details.html,
-      "<p>Items received:</p>",
       `<p>${escapeHtml(items.join("\n")).replace(/\n/g, "<br>")}</p>`,
-      publication ? `<p>${escapeHtml(publication)}</p>` : "",
-      nextSteps ? `<p>${escapeHtml(nextSteps).replace(/\n/g, "<br>")}</p>` : "",
-      "<p>You do not need to take further action unless the secretariat contacts you.</p>",
-      `<p>${escapeHtml(replaceBy)}</p>`,
+      `<p>${escapeHtml(judging)}</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
       `<p>${escapeHtml(close)}</p>`,
-      signOffHtml(copy),
+      pgSignOffHtml(copy),
     ]),
     text: joinText([
-      greet.text,
-      INTRO_TEXT,
+      PG_INTRO_TEXT,
+      PG_PARTICIPANTS.text,
       opening,
-      `Submission details:\n${details.text}`,
-      `Items received:\n${items.join("\n")}`,
-      publication,
-      nextSteps,
-      "You do not need to take further action unless the secretariat contacts you.",
-      replaceBy,
+      details.text,
+      items.join("\n"),
+      judging,
       contact,
       close,
-      signOffText(copy),
+      pgSignOffText(copy),
     ]),
   });
 }
@@ -1821,5 +2663,831 @@ export async function sendParticipantPasswordResetEmail(options: {
       <p>If you did not ask for this, you can ignore this email.</p>
     `,
     text: `Hello ${name},\n\nChoose a new password (this link expires in 1 hour):\n${options.resetUrl}\n\nIf you did not ask for this, you can ignore this email.`,
+  });
+}
+
+export async function sendPostgradJudgeWelcomeEmail(options: {
+  to: string;
+  copy: CompetitionEmailCopy;
+  whatsAppUrl: string;
+  headJudgeName: string;
+}) {
+  const { copy } = options;
+  const opening = `Welcome to the ${copy.formalName} (${copy.name}). Judging is based on the live presentation only${copy.judgingPeriod ? `, held on ${copy.judgingPeriod}` : ""}. Judges must award marks during the session.`;
+  const group = uploadLink(options.whatsAppUrl, "Join the judges WhatsApp group");
+  const letter =
+    "We shall email your appointment letter and/or certificate separately.";
+  const close =
+    "Happy judging! We wish you a smooth and successful judging process.";
+  const signOff = `Best regards,\n${options.headJudgeName}\nHead Judge, ${copy.name}\nUniKL MIIT`;
+  await sendMail({
+    to: options.to,
+    educationLevel: "POSTGRADUATE",
+    subject: `Welcoming the Judges for ${copy.name} (Postgraduate)`,
+    html: joinHtml([
+      "<p>Assalamualaikum and greetings, respected Dato' / Prof. / Dr. / Sir / Madam,</p>",
+      `<p>Dear all ${escapeHtml(copy.name)} Judges,</p>`,
+      `<p>${escapeHtml(opening)}</p>`,
+      "<p>In the meantime, please join the judges WhatsApp group via this link:</p>",
+      group.html,
+      `<p>${escapeHtml(letter)}</p>`,
+      `<p>${escapeHtml(close)}</p>`,
+      `<p>Best regards,<br>${escapeHtml(options.headJudgeName)}<br>Head Judge, ${escapeHtml(copy.name)}<br>UniKL MIIT</p>`,
+    ]),
+    text: joinText([
+      "Assalamualaikum and greetings, respected Dato' / Prof. / Dr. / Sir / Madam,",
+      `Dear all ${copy.name} Judges,`,
+      opening,
+      "In the meantime, please join the judges WhatsApp group via this link:",
+      group.text,
+      letter,
+      close,
+      signOff,
+    ]),
+  });
+}
+
+export async function sendPostgradJudgingArrangementsEmail(options: {
+  to: string;
+  judgeName: string;
+  copy: CompetitionEmailCopy;
+  trackName: string;
+  sessionDate: string;
+  sessionTime: string;
+  meetingUrl: string;
+  evaluationFormUrl: string;
+  assignments: { registrationNumber: string; title: string; levelSlot: string }[];
+  rubric?: { filename: string; content: Buffer; contentType?: string };
+}) {
+  const { copy } = options;
+  const greet = greeting(options.judgeName);
+  const contact = pgContactSentence();
+  const details = detailList([
+    ["Category", options.trackName],
+    ["Judging date", options.sessionDate],
+    ["Time", options.sessionTime ? `${options.sessionTime} (GMT+8)` : ""],
+    ["Platform", `Microsoft Teams: ${options.meetingUrl}`],
+  ]);
+  const rows = options.assignments.map(
+    (row, index) =>
+      `${index + 1}. ${row.registrationNumber} — ${row.title} (${row.levelSlot})`
+  );
+  const form = uploadLink(options.evaluationFormUrl, "Evaluation form");
+  const criteria = [
+    "Live presentation (5 minutes, with one slide): problem, objectives, methodology, findings, significance and originality",
+    "Delivery: slide visuals, clarity for a non-specialist audience, confidence, pace and time management",
+  ];
+  const marks =
+    "Marks must be submitted during the live session. Master's and PhD participants are assessed separately. Please keep all entries confidential and declare any conflict of interest.";
+  const close = `Thank you for your support in making ${copy.name} a success.`;
+  await sendMail({
+    to: options.to,
+    educationLevel: "POSTGRADUATE",
+    subject: `${copy.name}: Judging Arrangements (Postgraduate)`,
+    html: joinHtml([
+      PG_INTRO_HTML,
+      greet.html,
+      `<p>With reference to our previous email regarding your role as a judge for ${escapeHtml(copy.name)}, here are the judging arrangements. Kindly evaluate the assigned presentations according to the evaluation guidelines.</p>`,
+      details.html,
+      "<p>Below is the list of presentations to be evaluated:</p>",
+      `<ul>${options.assignments
+        .map(
+          (row, index) =>
+            `<li>${index + 1}. ${escapeHtml(row.registrationNumber)} — ${escapeHtml(row.title)} (${escapeHtml(row.levelSlot)})</li>`
+        )
+        .join("")}</ul>`,
+      "<p>The main evaluation criteria are:</p>",
+      `<ul>${criteria.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`,
+      "<p>Kindly complete the evaluation form. Marks must be submitted during the live session.</p>",
+      form.html,
+      `<p>${escapeHtml(marks)}</p>`,
+      contact ? `<p>${escapeHtml(contact)}</p>` : "",
+      `<p>${escapeHtml(close)}</p>`,
+      pgSignOffHtml(copy, "judges"),
+    ]),
+    text: joinText([
+      PG_INTRO_TEXT,
+      greet.text,
+      `With reference to our previous email regarding your role as a judge for ${copy.name}, here are the judging arrangements. Kindly evaluate the assigned presentations according to the evaluation guidelines.`,
+      details.text,
+      `Below is the list of presentations to be evaluated:\n${rows.join("\n")}`,
+      `The main evaluation criteria are:\n${criteria.map((line) => `- ${line}`).join("\n")}`,
+      "Kindly complete the evaluation form. Marks must be submitted during the live session.",
+      form.text,
+      marks,
+      contact,
+      close,
+      pgSignOffText(copy, "judges"),
+    ]),
+    attachments: options.rubric
+      ? [
+          {
+            filename: options.rubric.filename,
+            content: options.rubric.content,
+            contentType: options.rubric.contentType,
+          },
+        ]
+      : undefined,
+  });
+}
+
+export async function sendPostgradJudgeHonorariumEmail(options: {
+  to: string;
+  judgeName: string;
+  copy: CompetitionEmailCopy;
+  amount: string;
+  status: string;
+  reference: string;
+  formUrl?: string;
+  formDue?: string;
+}) {
+  const { copy } = options;
+  const greet = greeting(options.judgeName);
+  const contact = pgContactSentence();
+  const details = detailList([
+    ["Honorarium", options.amount],
+    ["Status", options.status],
+    ["Reference", options.reference],
+  ]);
+  const form =
+    options.formUrl && options.formDue
+      ? `If payment details are required, please submit them via ${options.formUrl} by ${options.formDue}.`
+      : options.formUrl
+        ? `If payment details are required, please submit them via ${options.formUrl}.`
+        : "";
+  await sendMail({
+    to: options.to,
+    educationLevel: "POSTGRADUATE",
+    subject: `${copy.name}: Judge Honorarium Payment (Postgraduate)`,
+    html: joinHtml([
+      PG_INTRO_HTML,
+      greet.html,
+      "<p>Thank you for completing your evaluations. Below are your honorarium details.</p>",
+      details.html,
+      form ? `<p>${escapeHtml(form)}</p>` : "",
+      contact ? `<p>${escapeHtml(contact)}</p>` : "",
+      "<p>Thank you again.</p>",
+      pgSignOffHtml(copy),
+    ]),
+    text: joinText([
+      PG_INTRO_TEXT,
+      greet.text,
+      "Thank you for completing your evaluations. Below are your honorarium details.",
+      details.text,
+      form,
+      contact,
+      "Thank you again.",
+      pgSignOffText(copy),
+    ]),
+  });
+}
+
+export async function sendPostgradAppreciationCertificateEmail(options: {
+  to: string;
+  name: string;
+  copy: CompetitionEmailCopy;
+  certificateUrl: string;
+  correctionBy: string;
+  kind: "judge" | "reviewer";
+}) {
+  const { copy } = options;
+  const greet = greeting(options.name);
+  const contact = pgContactSentence();
+  const role = options.kind === "judge" ? "judge" : "reviewer";
+  const team = options.kind === "judge" ? "judges" : "secretariat";
+  const link = uploadLink(options.certificateUrl, "Certificate of Appreciation");
+  const body = `Thank you for serving as a ${role} for ${copy.name}. Your Certificate of Appreciation is available at the link below.`;
+  const correction = options.correctionBy
+    ? `Please report any corrections by ${options.correctionBy}.`
+    : "Please report any corrections to the secretariat.";
+  await sendMail({
+    to: options.to,
+    educationLevel: "POSTGRADUATE",
+    subject: `${copy.name}: Certificate of Appreciation – Postgraduate ${options.kind === "judge" ? "Judge" : "Reviewer"}`,
+    html: joinHtml([
+      PG_INTRO_HTML,
+      greet.html,
+      `<p>${escapeHtml(body)}</p>`,
+      link.html,
+      `<p>${escapeHtml(correction)}</p>`,
+      contact ? `<p>${escapeHtml(contact)}</p>` : "",
+      "<p>We hope to have your support again.</p>",
+      pgSignOffHtml(copy, team),
+    ]),
+    text: joinText([
+      PG_INTRO_TEXT,
+      greet.text,
+      body,
+      link.text,
+      correction,
+      contact,
+      "We hope to have your support again.",
+      pgSignOffText(copy, team),
+    ]),
+  });
+}
+
+export async function sendPostgradReviewingGuidelinesEmail(options: {
+  to: string;
+  reviewerName: string;
+  copy: CompetitionEmailCopy;
+  paperCount: number;
+  reviewFormUrl: string;
+  deadline: string;
+}) {
+  const { copy } = options;
+  const greet = greeting(options.reviewerName);
+  const contact = pgContactSentence();
+  const details = detailList([
+    ["Number of papers", String(options.paperCount)],
+    ["Review form", options.reviewFormUrl],
+    ["Deadline", options.deadline],
+    ["Decision", "Accept / Minor Revision / Major Revision / Reject"],
+  ]);
+  const form = uploadLink(options.reviewFormUrl, "Review form");
+  const points = [
+    "Assess the abstract, problem, literature, objectives, methodology, results, discussion, conclusion, organisation, figures and references",
+    "Maximum 8 pages, following the official template",
+    "Give constructive comments and keep manuscripts confidential",
+  ];
+  await sendMail({
+    to: options.to,
+    educationLevel: "POSTGRADUATE",
+    subject: `${copy.name}: Reviewing Guidelines (Postgraduate)`,
+    html: joinHtml([
+      PG_INTRO_HTML,
+      greet.html,
+      "<p>Below are the instructions for reviewing your assigned full papers.</p>",
+      details.html,
+      form.html,
+      `<ul>${points.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`,
+      contact ? `<p>${escapeHtml(contact)}</p>` : "",
+      "<p>Thank you.</p>",
+      pgSignOffHtml(copy),
+    ]),
+    text: joinText([
+      PG_INTRO_TEXT,
+      greet.text,
+      "Below are the instructions for reviewing your assigned full papers.",
+      details.text,
+      form.text,
+      points.map((line) => `- ${line}`).join("\n"),
+      contact,
+      "Thank you.",
+      pgSignOffText(copy),
+    ]),
+  });
+}
+
+export async function sendPostgradParticipantCertificateEmail(options: {
+  to: string;
+  name: string;
+  copy: CompetitionEmailCopy;
+  researchTitle: string;
+  certificate: string;
+  specialAward: string;
+  certificateUrl: string;
+  correctionBy: string;
+}) {
+  const { copy } = options;
+  const greet = greeting(options.name);
+  const contact = pgContactSentence();
+  const details = detailList([
+    ["Research Title", options.researchTitle],
+    ["Certificate", options.certificate],
+    ["Special award", options.specialAward || "None"],
+  ]);
+  const link = uploadLink(options.certificateUrl, "Download your certificate");
+  const correction = `Please report any errors in names or titles by ${options.correctionBy}.`;
+  await sendMail({
+    to: options.to,
+    educationLevel: "POSTGRADUATE",
+    subject: `${copy.name}: Your Certificate (Postgraduate)`,
+    html: joinHtml([
+      PG_INTRO_HTML,
+      greet.html,
+      `<p>Congratulations, and thank you for being part of ${escapeHtml(copy.name)}. Your certificate is ready.</p>`,
+      details.html,
+      link.html,
+      `<p>${escapeHtml(correction)}</p>`,
+      contact ? `<p>${escapeHtml(contact)}</p>` : "",
+      "<p>Congratulations once again!</p>",
+      pgSignOffHtml(copy),
+    ]),
+    text: joinText([
+      PG_INTRO_TEXT,
+      greet.text,
+      `Congratulations, and thank you for being part of ${copy.name}. Your certificate is ready.`,
+      details.text,
+      link.text,
+      correction,
+      contact,
+      "Congratulations once again!",
+      pgSignOffText(copy),
+    ]),
+  });
+}
+
+export async function sendPostgradPrizePaymentEmail(options: {
+  to: string;
+  winnerName: string;
+  copy: CompetitionEmailCopy;
+  researchTitle: string;
+  awardName: string;
+  prize: string;
+  formUrl: string;
+  formDue: string;
+}) {
+  const { copy } = options;
+  const greet = greeting(options.winnerName);
+  const contact = pgContactSentence();
+  const details = detailList([
+    ["Research Title", options.researchTitle],
+    ["Award", options.awardName],
+    ["Prize", options.prize],
+  ]);
+  const form = `Please submit your payment details via ${options.formUrl} by ${options.formDue}.`;
+  await sendMail({
+    to: options.to,
+    educationLevel: "POSTGRADUATE",
+    subject: `${copy.name}: Prize Payment for ${options.awardName}`,
+    html: joinHtml([
+      PG_INTRO_HTML,
+      greet.html,
+      `<p>Congratulations! Your entry has won an award in ${escapeHtml(copy.name)}.</p>`,
+      details.html,
+      `<p>${escapeHtml(form)} <a href="${escapeHtml(options.formUrl)}">${escapeHtml(options.formUrl)}</a></p>`,
+      contact ? `<p>${escapeHtml(contact)}</p>` : "",
+      "<p>Well done!</p>",
+      pgSignOffHtml(copy),
+    ]),
+    text: joinText([
+      PG_INTRO_TEXT,
+      greet.text,
+      `Congratulations! Your entry has won an award in ${copy.name}.`,
+      details.text,
+      form,
+      contact,
+      "Well done!",
+      pgSignOffText(copy),
+    ]),
+  });
+}
+
+export async function sendPostgradOrganisingCommitteeCertificateEmail(options: {
+  to: string;
+  name: string;
+  copy: CompetitionEmailCopy;
+  role: string;
+  certificateUrl: string;
+  correctionBy: string;
+}) {
+  const { copy } = options;
+  const greet = greeting(options.name);
+  const details = detailList([
+    ["Committee role", options.role],
+  ]);
+  const link = uploadLink(options.certificateUrl, "Certificate");
+  const correction = `Please report any corrections by ${options.correctionBy}.`;
+  await sendMail({
+    to: options.to,
+    educationLevel: "POSTGRADUATE",
+    subject: `${copy.name}: Organising Committee Certificate`,
+    html: joinHtml([
+      PG_INTRO_HTML,
+      greet.html,
+      `<p>Thank you for your commitment as a member of the ${escapeHtml(copy.name)} organising committee.</p>`,
+      details.html,
+      link.html,
+      `<p>${escapeHtml(correction)}</p>`,
+      "<p>Thank you.</p>",
+      pgSignOffHtml(copy),
+    ]),
+    text: joinText([
+      PG_INTRO_TEXT,
+      greet.text,
+      `Thank you for your commitment as a member of the ${copy.name} organising committee.`,
+      details.text,
+      link.text,
+      correction,
+      "Thank you.",
+      pgSignOffText(copy),
+    ]),
+  });
+}
+
+export async function sendUndergradJudgeWelcomeEmail(options: {
+  to: string;
+  copy: CompetitionEmailCopy;
+  whatsAppUrl: string;
+  headJudgeName: string;
+}) {
+  const { copy } = options;
+  const opening = copy.judgingPeriod
+    ? `The judging of video presentations and abstracts will take place virtually from ${copy.judgingPeriod}.`
+    : "The judging of video presentations and abstracts will take place virtually.";
+  const group = uploadLink(options.whatsAppUrl, "Join the judges WhatsApp group");
+  const letter =
+    "We shall email your appointment letter and/or certificate separately.";
+  const close =
+    "Happy judging! We wish you a smooth and successful judging process.";
+  const signOff = `Best regards,\n${options.headJudgeName}\nHead Judge, ${copy.name}\nUniKL MIIT`;
+  await sendMail({
+    to: options.to,
+    educationLevel: "UNDERGRADUATE",
+    subject: `Welcoming the Judges for ${copy.name} (Undergraduate)`,
+    html: joinHtml([
+      "<p>Assalamualaikum and greetings, respected Dato' / Prof. / Dr. / Sir / Madam,</p>",
+      `<p>Dear all ${escapeHtml(copy.name)} Judges,</p>`,
+      `<p>${escapeHtml(opening)}</p>`,
+      "<p>In the meantime, please join the judges WhatsApp group via this link:</p>",
+      group.html,
+      `<p>${escapeHtml(letter)}</p>`,
+      `<p>${escapeHtml(close)}</p>`,
+      `<p>Best regards,<br>${escapeHtml(options.headJudgeName)}<br>Head Judge, ${escapeHtml(copy.name)}<br>UniKL MIIT</p>`,
+    ]),
+    text: joinText([
+      "Assalamualaikum and greetings, respected Dato' / Prof. / Dr. / Sir / Madam,",
+      `Dear all ${copy.name} Judges,`,
+      opening,
+      "In the meantime, please join the judges WhatsApp group via this link:",
+      group.text,
+      letter,
+      close,
+      signOff,
+    ]),
+  });
+}
+
+export async function sendUndergradJudgingArrangementsEmail(options: {
+  to: string;
+  judgeName: string;
+  copy: CompetitionEmailCopy;
+  trackName: string;
+  sessionDate: string;
+  sessionTime: string;
+  meetingUrl: string;
+  evaluationFormUrl: string;
+  assignments: { registrationNumber: string; title: string; levelSlot: string }[];
+  rubric?: { filename: string; content: Buffer; contentType?: string };
+}) {
+  const { copy } = options;
+  const greet = greeting(options.judgeName);
+  const contact = ugContactSentence();
+  const deadline = options.sessionDate.trim();
+  const time = deadline
+    ? `At your convenience, by ${deadline}`
+    : "At your convenience";
+  const details = detailList([
+    ["Category", options.trackName],
+    ["Platform", "Online"],
+    ["Time", options.sessionTime.trim() ? `${time} (${options.sessionTime.trim()})` : time],
+    ["Link", options.meetingUrl],
+  ]);
+  const rows = options.assignments.map(
+    (row, index) => `${index + 1}. ${row.registrationNumber} — ${row.title}`
+  );
+  const form = uploadLink(options.evaluationFormUrl, "Evaluation form");
+  const criteria = [
+    "Video: innovation, problem–solution fit, technical quality, demonstration, impact and presentation (10 minutes)",
+    "Abstract: clarity, objectives, methodology, results, originality and impact (maximum 250 words, 3–5 keywords)",
+  ];
+  const marks =
+    "Please keep all entries confidential and declare any conflict of interest.";
+  const close = `Thank you for your support in making ${copy.name} a success.`;
+  await sendMail({
+    to: options.to,
+    educationLevel: "UNDERGRADUATE",
+    subject: `${copy.name}: Judging Arrangements (Undergraduate)`,
+    html: joinHtml([
+      PG_INTRO_HTML,
+      greet.html,
+      `<p>With reference to our previous email regarding your role as a judge for ${escapeHtml(copy.name)}, here are the judging arrangements. Kindly evaluate the assigned projects according to the evaluation guidelines.</p>`,
+      details.html,
+      "<p>Below is the list of projects to be evaluated:</p>",
+      `<ul>${options.assignments
+        .map(
+          (row, index) =>
+            `<li>${index + 1}. ${escapeHtml(row.registrationNumber)} — ${escapeHtml(row.title)}</li>`
+        )
+        .join("")}</ul>`,
+      "<p>The main evaluation criteria are:</p>",
+      `<ul>${criteria.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`,
+      "<p>Kindly complete the evaluation form. The marking rubric is attached.</p>",
+      form.html,
+      `<p>${escapeHtml(marks)}</p>`,
+      contact ? `<p>${escapeHtml(contact)}</p>` : "",
+      `<p>${escapeHtml(close)}</p>`,
+      pgSignOffHtml(copy, "judges"),
+    ]),
+    text: joinText([
+      PG_INTRO_TEXT,
+      greet.text,
+      `With reference to our previous email regarding your role as a judge for ${copy.name}, here are the judging arrangements. Kindly evaluate the assigned projects according to the evaluation guidelines.`,
+      details.text,
+      `Below is the list of projects to be evaluated:\n${rows.join("\n")}`,
+      `The main evaluation criteria are:\n${criteria.map((line) => `- ${line}`).join("\n")}`,
+      "Kindly complete the evaluation form. The marking rubric is attached.",
+      form.text,
+      marks,
+      contact,
+      close,
+      pgSignOffText(copy, "judges"),
+    ]),
+    attachments: options.rubric
+      ? [
+          {
+            filename: options.rubric.filename,
+            content: options.rubric.content,
+            contentType: options.rubric.contentType,
+          },
+        ]
+      : undefined,
+  });
+}
+
+export async function sendUndergradJudgeHonorariumEmail(options: {
+  to: string;
+  judgeName: string;
+  copy: CompetitionEmailCopy;
+  amount: string;
+  status: string;
+  reference: string;
+  formUrl?: string;
+  formDue?: string;
+}) {
+  const { copy } = options;
+  const greet = greeting(options.judgeName);
+  const contact = ugContactSentence();
+  const details = detailList([
+    ["Honorarium", options.amount],
+    ["Status", options.status],
+    ["Reference", options.reference],
+  ]);
+  const form =
+    options.formUrl && options.formDue
+      ? `If payment details are required, please submit them via ${options.formUrl} by ${options.formDue}.`
+      : options.formUrl
+        ? `If payment details are required, please submit them via ${options.formUrl}.`
+        : "";
+  await sendMail({
+    to: options.to,
+    educationLevel: "UNDERGRADUATE",
+    subject: `${copy.name}: Judge Honorarium Payment (Undergraduate)`,
+    html: joinHtml([
+      PG_INTRO_HTML,
+      greet.html,
+      "<p>Thank you for completing your evaluations. Below are your honorarium details.</p>",
+      details.html,
+      form ? `<p>${escapeHtml(form)}</p>` : "",
+      contact ? `<p>${escapeHtml(contact)}</p>` : "",
+      "<p>Thank you again.</p>",
+      pgSignOffHtml(copy),
+    ]),
+    text: joinText([
+      PG_INTRO_TEXT,
+      greet.text,
+      "Thank you for completing your evaluations. Below are your honorarium details.",
+      details.text,
+      form,
+      contact,
+      "Thank you again.",
+      pgSignOffText(copy),
+    ]),
+  });
+}
+
+export async function sendUndergradAppreciationCertificateEmail(options: {
+  to: string;
+  name: string;
+  copy: CompetitionEmailCopy;
+  certificateUrl: string;
+  correctionBy: string;
+  kind: "judge" | "reviewer";
+}) {
+  const { copy } = options;
+  const greet = greeting(options.name);
+  const contact = ugContactSentence();
+  const role = options.kind === "judge" ? "judge" : "reviewer";
+  const team = options.kind === "judge" ? "judges" : "secretariat";
+  const link = uploadLink(options.certificateUrl, "Certificate of Appreciation");
+  const body = `Thank you for serving as a ${role} for ${copy.name}. Your Certificate of Appreciation is available at the link below.`;
+  const correction = options.correctionBy
+    ? `Please report any corrections by ${options.correctionBy}.`
+    : "Please report any corrections to the secretariat.";
+  await sendMail({
+    to: options.to,
+    educationLevel: "UNDERGRADUATE",
+    subject: `${copy.name}: Certificate of Appreciation – Undergraduate ${options.kind === "judge" ? "Judge" : "Reviewer"}`,
+    html: joinHtml([
+      PG_INTRO_HTML,
+      greet.html,
+      `<p>${escapeHtml(body)}</p>`,
+      link.html,
+      `<p>${escapeHtml(correction)}</p>`,
+      contact ? `<p>${escapeHtml(contact)}</p>` : "",
+      "<p>We hope to have your support again.</p>",
+      pgSignOffHtml(copy, team),
+    ]),
+    text: joinText([
+      PG_INTRO_TEXT,
+      greet.text,
+      body,
+      link.text,
+      correction,
+      contact,
+      "We hope to have your support again.",
+      pgSignOffText(copy, team),
+    ]),
+  });
+}
+
+export async function sendUndergradReviewingGuidelinesEmail(options: {
+  to: string;
+  reviewerName: string;
+  copy: CompetitionEmailCopy;
+  paperCount: number;
+  reviewFormUrl: string;
+  deadline: string;
+}) {
+  const { copy } = options;
+  const greet = greeting(options.reviewerName);
+  const contact = ugContactSentence();
+  const details = detailList([
+    ["Number of papers", String(options.paperCount)],
+    ["Review form", options.reviewFormUrl],
+    ["Deadline", options.deadline],
+    ["Decision", "Accept / Minor Revision / Major Revision / Reject"],
+  ]);
+  const form = uploadLink(options.reviewFormUrl, "Review form");
+  const points = [
+    "Assess the abstract, problem, literature, objectives, methodology, results, discussion, conclusion, organisation, figures and references",
+    "Maximum 8 pages, following the official template",
+    "Give constructive comments and keep manuscripts confidential",
+  ];
+  await sendMail({
+    to: options.to,
+    educationLevel: "UNDERGRADUATE",
+    subject: `${copy.name}: Reviewing Guidelines (Undergraduate)`,
+    html: joinHtml([
+      PG_INTRO_HTML,
+      greet.html,
+      "<p>Below are the instructions for reviewing your assigned full papers.</p>",
+      details.html,
+      form.html,
+      `<ul>${points.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`,
+      contact ? `<p>${escapeHtml(contact)}</p>` : "",
+      "<p>Thank you.</p>",
+      pgSignOffHtml(copy),
+    ]),
+    text: joinText([
+      PG_INTRO_TEXT,
+      greet.text,
+      "Below are the instructions for reviewing your assigned full papers.",
+      details.text,
+      form.text,
+      points.map((line) => `- ${line}`).join("\n"),
+      contact,
+      "Thank you.",
+      pgSignOffText(copy),
+    ]),
+  });
+}
+
+export async function sendUndergradParticipantCertificateEmail(options: {
+  to: string;
+  name: string;
+  copy: CompetitionEmailCopy;
+  projectTitle: string;
+  certificate: string;
+  specialAward: string;
+  certificateUrl: string;
+  correctionBy: string;
+}) {
+  const { copy } = options;
+  const greet = greeting(options.name);
+  const contact = ugContactSentence();
+  const details = detailList([
+    ["Project Title", options.projectTitle],
+    ["Certificate", options.certificate],
+    ["Special award", options.specialAward || "None"],
+  ]);
+  const link = uploadLink(options.certificateUrl, "Download your certificate");
+  const correction = `Please report any errors in names or titles by ${options.correctionBy}.`;
+  await sendMail({
+    to: options.to,
+    educationLevel: "UNDERGRADUATE",
+    subject: `${copy.name}: Your Certificate (Undergraduate)`,
+    html: joinHtml([
+      PG_INTRO_HTML,
+      greet.html,
+      `<p>Congratulations, and thank you for being part of ${escapeHtml(copy.name)}. Your certificate is ready.</p>`,
+      details.html,
+      link.html,
+      `<p>${escapeHtml(correction)}</p>`,
+      contact ? `<p>${escapeHtml(contact)}</p>` : "",
+      "<p>Congratulations once again!</p>",
+      pgSignOffHtml(copy),
+    ]),
+    text: joinText([
+      PG_INTRO_TEXT,
+      greet.text,
+      `Congratulations, and thank you for being part of ${copy.name}. Your certificate is ready.`,
+      details.text,
+      link.text,
+      correction,
+      contact,
+      "Congratulations once again!",
+      pgSignOffText(copy),
+    ]),
+  });
+}
+
+export async function sendUndergradPrizePaymentEmail(options: {
+  to: string;
+  winnerName: string;
+  copy: CompetitionEmailCopy;
+  projectTitle: string;
+  awardName: string;
+  prize: string;
+  formUrl: string;
+  formDue: string;
+}) {
+  const { copy } = options;
+  const greet = greeting(options.winnerName);
+  const contact = ugContactSentence();
+  const details = detailList([
+    ["Project Title", options.projectTitle],
+    ["Award", options.awardName],
+    ["Prize", options.prize],
+  ]);
+  const form = `Please submit your payment details via ${options.formUrl} by ${options.formDue}.`;
+  const paidTo = "The prize will be paid to the team leader.";
+  await sendMail({
+    to: options.to,
+    educationLevel: "UNDERGRADUATE",
+    subject: `${copy.name}: Prize Payment for ${options.awardName}`,
+    html: joinHtml([
+      PG_INTRO_HTML,
+      greet.html,
+      `<p>Congratulations! Your entry has won an award in ${escapeHtml(copy.name)}.</p>`,
+      details.html,
+      `<p>${escapeHtml(paidTo)}</p>`,
+      `<p>${escapeHtml(form)} <a href="${escapeHtml(options.formUrl)}">${escapeHtml(options.formUrl)}</a></p>`,
+      contact ? `<p>${escapeHtml(contact)}</p>` : "",
+      "<p>Well done!</p>",
+      pgSignOffHtml(copy),
+    ]),
+    text: joinText([
+      PG_INTRO_TEXT,
+      greet.text,
+      `Congratulations! Your entry has won an award in ${copy.name}.`,
+      details.text,
+      paidTo,
+      form,
+      contact,
+      "Well done!",
+      pgSignOffText(copy),
+    ]),
+  });
+}
+
+export async function sendUndergradOrganisingCommitteeCertificateEmail(options: {
+  to: string;
+  name: string;
+  copy: CompetitionEmailCopy;
+  role: string;
+  certificateUrl: string;
+  correctionBy: string;
+}) {
+  const { copy } = options;
+  const greet = greeting(options.name);
+  const details = detailList([["Committee role", options.role]]);
+  const link = uploadLink(options.certificateUrl, "Certificate");
+  const correction = `Please report any corrections by ${options.correctionBy}.`;
+  await sendMail({
+    to: options.to,
+    educationLevel: "UNDERGRADUATE",
+    subject: `${copy.name}: Organising Committee Certificate`,
+    html: joinHtml([
+      PG_INTRO_HTML,
+      greet.html,
+      `<p>Thank you for your commitment as a member of the ${escapeHtml(copy.name)} organising committee.</p>`,
+      details.html,
+      link.html,
+      `<p>${escapeHtml(correction)}</p>`,
+      "<p>Thank you.</p>",
+      pgSignOffHtml(copy),
+    ]),
+    text: joinText([
+      PG_INTRO_TEXT,
+      greet.text,
+      `Thank you for your commitment as a member of the ${copy.name} organising committee.`,
+      details.text,
+      link.text,
+      correction,
+      "Thank you.",
+      pgSignOffText(copy),
+    ]),
   });
 }

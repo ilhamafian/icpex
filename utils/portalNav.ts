@@ -4,6 +4,7 @@ import {
   IconDashboard,
   IconListDetails,
   IconScale,
+  IconMail,
   IconUserCheck,
   IconUsers,
   IconUsersGroup,
@@ -12,6 +13,8 @@ import {
 
 import {
   ADMIN_ROLES,
+  POSTGRADUATE_EMAIL_ROLES,
+  UNDERGRADUATE_EMAIL_ROLES,
   SCORING_LEADER_ROLES,
   SCORING_ROLES,
   SECRETARIAT_ROLES,
@@ -27,6 +30,8 @@ export type PortalSection =
   | "judge-distribution"
   | "users"
   | "registrations"
+  | "postgraduate-emails"
+  | "undergraduate-emails"
   | "my-assignments"
   | "account";
 
@@ -97,6 +102,20 @@ export const portalNavMain: PortalNavItem[] = [
     roles: SECRETARIAT_ROLES,
   },
   {
+    title: "Postgraduate emails",
+    url: "/portal/postgraduate-emails",
+    icon: IconMail,
+    section: "postgraduate-emails",
+    roles: POSTGRADUATE_EMAIL_ROLES,
+  },
+  {
+    title: "Undergraduate emails",
+    url: "/portal/undergraduate-emails",
+    icon: IconMail,
+    section: "undergraduate-emails",
+    roles: UNDERGRADUATE_EMAIL_ROLES,
+  },
+  {
     title: "My Assignments",
     url: "/portal/my-assignments",
     icon: IconClipboardList,
@@ -120,6 +139,8 @@ const titleBySection: Record<PortalSection, string> = {
   "judge-distribution": "Judge Distribution",
   users: "Users",
   registrations: "Payments",
+  "postgraduate-emails": "Postgraduate emails",
+  "undergraduate-emails": "Undergraduate emails",
   "my-assignments": "My Assignments",
   account: "Account",
 };
@@ -158,6 +179,12 @@ export function getPortalSection(pathname: string): PortalSection {
   }
   if (pathname.startsWith("/portal/registrations")) {
     return "registrations";
+  }
+  if (pathname.startsWith("/portal/postgraduate-emails")) {
+    return "postgraduate-emails";
+  }
+  if (pathname.startsWith("/portal/undergraduate-emails")) {
+    return "undergraduate-emails";
   }
   if (pathname.startsWith("/portal/my-assignments")) {
     return "my-assignments";

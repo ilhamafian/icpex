@@ -48,12 +48,6 @@ export function competitionCategoryLabel(level: string): string {
   return educationLevelLabel(level);
 }
 
-/** Track-list heading for invitation emails. */
-export function trackSectionLabel(level: EducationLevel): string {
-  if (level === "UNDERGRADUATE") return "Tracks (Undergraduate)";
-  return "Tracks (Postgraduate, Master's and PhD)";
-}
-
 /** Label for a stored education level, including pre-migration values. */
 export function educationLevelLabel(level: string): string {
   return (
