@@ -158,8 +158,8 @@ export function InviteAcceptForm({
       return "Select your university from the list.";
     }
     const id = nationalId.trim();
-    if (id.length < 4) return "Enter a national ID.";
-    if (id.length > 32) return "National ID is too long.";
+    if (id.length < 4) return "Enter a national ID or passport number.";
+    if (id.length > 32) return "National ID/Passport Number is too long.";
     if (categories.length === 0) {
       return "No categories are available yet. Ask an administrator to add categories before you accept this invitation.";
     }
@@ -411,7 +411,7 @@ export function InviteAcceptForm({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="invite-national-id">National ID</Label>
+              <Label htmlFor="invite-national-id">National ID/Passport Number</Label>
               <Input
                 id="invite-national-id"
                 type="text"

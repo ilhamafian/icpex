@@ -1,12 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
-import {
-  FULL_PAPER_CRITERIA,
-  PG_LIVE_CRITERIA,
-  PG_POSTER_CRITERIA,
-  UG_ABSTRACT_CRITERIA,
-  UG_VIDEO_CRITERIA,
-} from "@/components/marketing/content";
+import { cardGlassClass, cardGlassStyle } from "@/components/marketing/blocks";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
 
 export const metadata: Metadata = {
@@ -15,84 +10,45 @@ export const metadata: Metadata = {
     "Judging criteria for the undergraduate innovation project and postgraduate Five-Minute Thesis competitions.",
 };
 
-const GLASS_CLASS =
-  "shadow-[0_10px_40px_rgb(0_0_0/0.18),inset_0_1px_0_rgb(255_255_255/0.45)]";
-const GLASS_STYLE = { backgroundColor: "rgb(14 32 56 / 0.82)" };
-
-const CRITERIA = [
+const TRACKS = [
   {
-    title: "Undergraduate Innovation Project Competition",
-    panels: [
-      { title: "Video presentation", items: UG_VIDEO_CRITERIA },
-      { title: "Abstract", items: UG_ABSTRACT_CRITERIA },
-      { title: "Full paper (optional)", items: FULL_PAPER_CRITERIA },
-    ],
+    href: "/guidelines/undergraduate",
+    title: "Undergraduate",
+    text: "Innovation Project Competition",
   },
   {
-    title: "Postgraduate Five-Minute Thesis (5MT)",
-    panels: [
-      { title: "Research poster", items: PG_POSTER_CRITERIA },
-      { title: "Live presentation (5MT)", items: PG_LIVE_CRITERIA },
-      { title: "Full paper (optional)", items: FULL_PAPER_CRITERIA },
-    ],
+    href: "/guidelines/postgraduate",
+    title: "Postgraduate",
+    text: "Five-Minute Thesis (5MT)",
   },
 ] as const;
-
-function splitInHalf<T>(items: readonly T[]) {
-  const midpoint = Math.ceil(items.length / 2);
-  return [items.slice(0, midpoint), items.slice(midpoint)];
-}
-
-function CriteriaCard({ title, items }: { title: string; items: readonly string[] }) {
-  const columns = splitInHalf(items);
-
-  return (
-    <LiquidGlass
-      tint={0}
-      radius={28}
-      className={GLASS_CLASS}
-      style={GLASS_STYLE}
-      contentClassName="px-6 py-8 sm:px-10 sm:py-9"
-    >
-      <h3 className="text-center text-sm font-bold tracking-[0.14em] text-[#e8b84a] uppercase">
-        {title}
-      </h3>
-      <div className="mt-6 grid gap-x-14 gap-y-2.5 sm:grid-cols-2">
-        {columns.map((column) => (
-          <ul
-            key={column[0]}
-            className="list-disc space-y-2.5 pl-5 text-sm leading-relaxed text-white/90 sm:text-base"
-          >
-            {column.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        ))}
-      </div>
-    </LiquidGlass>
-  );
-}
 
 export default function GuidelinesPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-14 sm:py-16">
-      <h1 className="sr-only">Guidelines</h1>
-      <div className="flex flex-col gap-16">
-        {CRITERIA.map((group) => (
-          <section key={group.title}>
-            <p className="text-center text-xs font-semibold tracking-[0.16em] text-[#e8b84a] uppercase">
-              Judging criteria
-            </p>
-            <h2 className="mt-3 text-center text-3xl font-bold tracking-tight text-balance sm:text-4xl">
-              {group.title}
-            </h2>
-            <div className="mx-auto mt-4 h-px max-w-5xl bg-[#e8b84a]" />
-            <div className="mt-10 flex flex-col gap-5">
-              {group.panels.map((panel) => (
-                <CriteriaCard key={panel.title} title={panel.title} items={panel.items} />
-              ))}
-            </div>
-          </section>
+      <p className="text-center text-xs font-semibold tracking-[0.16em] text-[#e8b84a] uppercase">
+        Judging criteria
+      </p>
+      <h1 className="mt-3 text-center text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+        Guidelines
+      </h1>
+      <div className="mx-auto mt-4 h-px max-w-5xl bg-[#e8b84a]" />
+      <div className="mx-auto mt-10 grid max-w-3xl gap-5 sm:grid-cols-2">
+        {TRACKS.map((track) => (
+          <Link key={track.href} href={track.href} className="block">
+            <LiquidGlass
+              tint={0}
+              radius={28}
+              className={`${cardGlassClass} h-full text-white transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:scale-100`}
+              style={cardGlassStyle}
+              contentClassName="flex h-full flex-col items-center justify-center px-6 py-10 text-center"
+            >
+              <p className="text-sm font-bold tracking-[0.14em] text-[#e8b84a] uppercase">
+                {track.title}
+              </p>
+              <p className="mt-3 text-lg font-semibold">{track.text}</p>
+            </LiquidGlass>
+          </Link>
         ))}
       </div>
     </div>

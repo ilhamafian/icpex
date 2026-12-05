@@ -39,6 +39,9 @@ export default function AwardsPage() {
           </div>
         ))}
       </LiquidGlass>
+      <p className="mt-8 max-w-3xl text-base leading-relaxed text-white/85 sm:text-lg">
+        Every entry will be awarded a Gold, Silver, or Bronze Recognition.
+      </p>
     </ContentPage>
   );
 }

@@ -47,8 +47,12 @@ export async function CallApplicationPage({
   eyebrow,
   title,
   lead,
+  details = [
+    "Read the rules below before you apply. An administrator confirms each appointment, and you will receive an email when your application is received and again if you are appointed.",
+  ],
   rulesTitle,
   rules,
+  closing,
   formNote,
 }: {
   kind: JudgeApplicationKind;
@@ -56,9 +60,11 @@ export async function CallApplicationPage({
   eyebrow: string;
   title: string;
   lead: string;
+  details?: readonly string[];
   rulesTitle: string;
   rules: readonly { title: string; text: string }[];
-  formNote: string;
+  closing?: string;
+  formNote?: string;
 }) {
   const { track } = await searchParams;
   const requested = trackFromQuery(track);
@@ -89,15 +95,18 @@ export async function CallApplicationPage({
     <ContentPage eyebrow={eyebrow} title={title}>
       <div className="mx-auto flex max-w-3xl flex-col gap-4 text-base leading-relaxed text-white/85">
         <p>{lead}</p>
-        <p>
-          Read the rules below before you apply. An administrator confirms each
-          appointment, and you will receive an email when your application is
-          received and again if you are appointed.
-        </p>
+        {details.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
       </div>
 
       <div className="mt-10">
         <RuleList title={rulesTitle} rules={rules} />
+        {closing ? (
+          <p className="mx-auto mt-6 max-w-3xl text-base leading-relaxed text-white/85">
+            {closing}
+          </p>
+        ) : null}
       </div>
 
       <LiquidGlass
@@ -118,9 +127,13 @@ export async function CallApplicationPage({
         ) : (
           <>
             <h2 className="text-center text-2xl font-bold">Registration form</h2>
-            <p className="mx-auto mt-2 mb-8 max-w-xl text-center text-sm text-white/70">
-              {formNote}
-            </p>
+            {formNote ? (
+              <p className="mx-auto mt-2 mb-8 max-w-xl text-center text-sm text-white/70">
+                {formNote}
+              </p>
+            ) : (
+              <div className="mb-8" />
+            )}
             <JudgeApplicationForm
               kind={kind}
               tracks={tracks}

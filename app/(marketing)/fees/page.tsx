@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 
 import { cardGlassClass, cardGlassStyle, ContentPage } from "@/components/marketing/blocks";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
-import { FREE_PROJECT_EVERY } from "@/schemas/registrationSchema";
 import { REGISTRATION_FEES } from "@/utils/registrationFee";
 
 export const metadata: Metadata = {
@@ -53,7 +52,7 @@ export default function FeesPage() {
           Group registration offer
         </p>
         <p className="mt-2 text-lg font-bold tracking-wide uppercase sm:text-xl">
-          {`Register ${FREE_PROJECT_EVERY - 1} entries, get the ${FREE_PROJECT_EVERY}th entry complimentary`}
+          Register Five Entries and Enjoy One Complimentary Entry.
         </p>
       </LiquidGlass>
     </ContentPage>

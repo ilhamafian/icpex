@@ -20,7 +20,7 @@ function CallRegistrationSection({
   children: ReactNode;
   cardTitle: string;
   href: string;
-  footnote: string;
+  footnote?: string;
 }) {
   return (
     <section className="mx-auto w-full max-w-6xl px-6 py-20">
@@ -53,7 +53,9 @@ function CallRegistrationSection({
             Registration form
             <IconArrowRight className="size-4" aria-hidden />
           </Link>
-          <p className="mt-5 text-sm leading-relaxed text-white/75">{footnote}</p>
+          {footnote ? (
+            <p className="mt-5 text-sm leading-relaxed text-white/75">{footnote}</p>
+          ) : null}
         </LiquidGlass>
       </div>
     </section>
@@ -67,18 +69,21 @@ export function CallForJurySection() {
       title="Call for Jury"
       cardTitle="Jury registration"
       href="/call-for-jury"
-      footnote="Appointed jury members receive an e-certificate of appreciation."
     >
       <p>
-        We invite experienced academics, industry professionals and researchers
-        to serve as judges for{" "}
-        <strong className="font-semibold text-white">I-CRIVE 2027</strong>.
+        <strong className="font-semibold text-white">I-CRIVE 2027</strong> invites
+        experienced academics, industry professionals, and researchers to join our
+        panel of judges.
       </p>
       <p>
-        Your expertise will help evaluate innovative projects and research, and
-        provide constructive feedback to participating teams.
+        Your contribution will help ensure the fair evaluation of innovative
+        projects and research while supporting participants through constructive
+        feedback.
       </p>
-      <p>Read the rules, then register with the form.</p>
+      <p>
+        Please review the judging guidelines and submit your registration using
+        the form provided.
+      </p>
     </CallRegistrationSection>
   );
 }
@@ -90,18 +95,17 @@ export function CallForReviewersSection() {
       title="Call for Reviewers"
       cardTitle="Reviewer registration"
       href="/call-for-reviewers"
-      footnote="Selected reviewers receive an official appointment letter."
     >
       <p>
-        We invite subject experts to review papers for the Journal of Computing
-        Technologies and Creative Content (JTeC) as part of{" "}
+        We invite subject experts to serve as reviewers for the Journal of
+        Computing Technologies and Creative Content (JTeC) as part of{" "}
         <strong className="font-semibold text-white">I-CRIVE 2027</strong>.
       </p>
       <p>
-        Papers received by the editorial board are sent to reviewers for
-        evaluation. Constructive comments support publication in JTeC.
+        Your review and constructive feedback will support the quality and
+        publication of submitted papers.
       </p>
-      <p>Read the rules, then register with the form.</p>
+      <p>Review the guidelines and register today.</p>
     </CallRegistrationSection>
   );
 }

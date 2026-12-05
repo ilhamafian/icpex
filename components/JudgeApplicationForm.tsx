@@ -405,7 +405,11 @@ export function JudgeApplicationForm({
         </Field>
       </div>
 
-      <Field id="application-national-id" label="National ID" error={errors.national_id}>
+      <Field
+        id="application-national-id"
+        label="National ID/Passport Number"
+        error={errors.national_id}
+      >
         <input
           id="application-national-id"
           value={nationalId}

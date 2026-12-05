@@ -240,7 +240,6 @@ export const LIVE_REQUIREMENTS = [
   "Maximum FIVE (5) minutes",
   "Only ONE (1) presentation slide",
   "Live via Microsoft Teams",
-  "24–25 March 2027",
   "Presentations must be delivered in English.",
   "Presentations must be delivered through spoken words. Poems, raps and songs are not permitted.",
   "Only one static PowerPoint slide (research poster) is permitted throughout the presentation.",
@@ -337,18 +336,21 @@ export const JURY_CALL_RULES = [
 
 export const REVIEWER_CALL_RULES = [
   {
-    title: "Your feedback",
-    text: "Papers received by the editorial board are sent to reviewers for evaluation. Constructive comments support publication in the Journal of Computing Technologies and Creative Content (JTeC).",
+    title: "Your Feedback",
+    text: "Your expertise helps maintain the quality and impact of JTeC. As a reviewer, you will evaluate assigned papers and provide constructive feedback to help authors improve their work and support the publication process.",
   },
   {
-    title: "Notification",
-    text: "An official appointment letter is emailed to reviewers who are selected. Tell the secretariat immediately if you need to withdraw after you are appointed.",
+    title: "Appointment & Notification",
+    text: "Selected reviewers will receive an official appointment letter via email. If you are unable to continue after accepting the appointment, please inform the secretariat at your earliest convenience so that suitable arrangements can be made.",
   },
   {
-    title: "Selection",
-    text: "Reviewers are assigned according to subject matter and disciplinary expertise. The editorial board decides who is appointed, and a reviewer who does not fulfil the role may be removed.",
+    title: "Reviewer Selection",
+    text: "Reviewers are matched with submissions based on their expertise and experience. The editorial board carefully selects reviewers to ensure a fair and rigorous review process and reserves the right to make changes to reviewer appointments when necessary.",
   },
 ] as const;
+
+export const REVIEWER_CALL_CLOSING =
+  "We appreciate your willingness to contribute to the academic community and support the success of I-CRIVE 2027 and JTeC.";
 
 export const JURY_DECLARATION =
   "I declare that the information above is correct and that I have no conflict of interest in this competition. I will respect the confidentiality of each participant's ideas.";

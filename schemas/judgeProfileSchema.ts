@@ -14,8 +14,8 @@ const judgeProfileFields = {
   national_id: z
     .string()
     .trim()
-    .min(4, "Enter a national ID.")
-    .max(32, "National ID is too long."),
+    .min(4, "Enter a national ID or passport number.")
+    .max(32, "National ID/Passport Number is too long."),
   category_ids: z
     .array(objectIdSchema)
     .min(1, "Select at least one category."),

@@ -20,10 +20,13 @@ export default function CallForJuryPage({
       searchParams={searchParams}
       eyebrow="Join the judging panel"
       title="Call for Jury"
-      lead="I-CRIVE 2027 invites experienced academics, industry professionals and researchers to serve as judges."
+      lead="I-CRIVE 2027 invites experienced academics, researchers, and industry professionals to join the panel of judges."
+      details={[
+        "Please review the judging guidelines before applying. You will receive an email confirmation after submitting your application and a notification if your appointment is approved.",
+        "Your expertise will be essential in recognizing and supporting outstanding ideas and innovations. We look forward to your participation.",
+      ]}
       rulesTitle="Jury"
       rules={JURY_CALL_RULES}
-      formNote="Appointed jury members receive an e-certificate of appreciation."
     />
   );
 }
