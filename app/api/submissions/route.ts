@@ -125,20 +125,34 @@ export async function POST(req: NextRequest) {
       const copy = competitionEmailCopy(competition);
       try {
         await Promise.all(
-          projects.map((project, index) =>
-            sendRegistrationSubmittedEmail({
-              to: project.participant.email.trim().toLowerCase(),
-              participantName: project.participant.name,
-              registrationNumber: results[index].registration_number,
-              institutionName: institution.name,
-              educationLevel: project.participant.education_level,
-              trackName: categoryNameById.get(String(project.category_id)) ?? "",
-              projectTitle: project.project.title,
-              paymentDue: results[index].fee > 0,
-              copy,
-              documentRequirements,
-            })
-          )
+          projects.map((project, index) => {
+            const recipients = [
+              ...new Set(
+                [
+                  project.participant.email,
+                  ...project.supervisors.map((supervisor) => supervisor.email),
+                ]
+                  .map((email) => email.trim().toLowerCase())
+                  .filter(Boolean)
+              ),
+            ];
+            return Promise.all(
+              recipients.map((to) =>
+                sendRegistrationSubmittedEmail({
+                  to,
+                  participantName: project.participant.name,
+                  registrationNumber: results[index].registration_number,
+                  institutionName: institution.name,
+                  educationLevel: project.participant.education_level,
+                  trackName: categoryNameById.get(String(project.category_id)) ?? "",
+                  projectTitle: project.project.title,
+                  paymentDue: results[index].fee > 0,
+                  copy,
+                  documentRequirements,
+                })
+              )
+            );
+          })
         );
       } catch (emailError) {
         console.error("Registration acknowledgement failed:", emailError);

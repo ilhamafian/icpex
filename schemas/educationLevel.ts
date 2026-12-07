@@ -23,6 +23,12 @@ export const EDUCATION_LEVEL_LABELS: Record<EducationLevel, string> = {
   POSTGRADUATE: "Postgraduate",
 };
 
+/** Names visitors see when choosing or reading a competition stream. */
+export const COMPETITION_NAMES: Record<EducationLevel, string> = {
+  UNDERGRADUATE: "Undergraduate Innovation Project Competition",
+  POSTGRADUATE: "Five-Minute Thesis (5MT) Competition",
+};
+
 export const COMPETITION_ELIGIBILITY_LABELS: Record<
   CompetitionEligibility,
   string
@@ -43,8 +49,9 @@ const LEGACY_EDUCATION_LEVEL_LABELS: Record<string, string> = {
  * Prefer competition.undergraduate_stream_name / postgraduate_stream_name.
  */
 export function competitionCategoryLabel(level: string): string {
-  if (level === "UNDERGRADUATE") return "Undergraduate Innovation Competition";
-  if (level === "POSTGRADUATE") return "Postgraduate 5MT (Master's / PhD)";
+  if (level === "UNDERGRADUATE" || level === "POSTGRADUATE") {
+    return COMPETITION_NAMES[level];
+  }
   return educationLevelLabel(level);
 }
 

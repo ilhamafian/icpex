@@ -9,10 +9,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  lettersForTrackRole,
   POSTGRADUATE_LETTER_LABELS,
-  postgraduateLetterSchema,
   type PostgraduateLetter,
 } from "@/schemas/postgraduateLetter";
+import type { UserRole } from "@/schemas/userRole";
 
 type Recipient = {
   id: string;
@@ -31,8 +32,6 @@ type CommitteeRow = {
   certificateUrl: string;
 };
 
-const LETTERS = postgraduateLetterSchema.options;
-
 function Field({
   label,
   children,
@@ -48,8 +47,9 @@ function Field({
   );
 }
 
-export function UndergraduateEmailsManager() {
-  const [letter, setLetter] = useState<PostgraduateLetter>("welcome");
+export function UndergraduateEmailsManager({ role }: { role: UserRole }) {
+  const letters = lettersForTrackRole("undergraduate", role);
+  const [letter, setLetter] = useState<PostgraduateLetter>(letters[0]);
   const [competitionName, setCompetitionName] = useState("");
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
@@ -61,7 +61,6 @@ export function UndergraduateEmailsManager() {
   const [sessionTime, setSessionTime] = useState("");
   const [meetingUrl, setMeetingUrl] = useState("");
   const [evaluationFormUrl, setEvaluationFormUrl] = useState("");
-  const [rubric, setRubric] = useState<File | null>(null);
   const [amount, setAmount] = useState("");
   const [status, setStatus] = useState("");
   const [reference, setReference] = useState("");
@@ -126,23 +125,11 @@ export function UndergraduateEmailsManager() {
   async function send() {
     setSending(true);
     try {
-      let response: Response;
-      if (letter === "arrangements") {
-        const body = new FormData();
-        body.set("sessionDate", sessionDate);
-        body.set("sessionTime", sessionTime);
-        body.set("meetingUrl", meetingUrl);
-        body.set("evaluationFormUrl", evaluationFormUrl);
-        body.set("recipientIds", JSON.stringify(chosenIds()));
-        if (rubric) body.set("rubric", rubric);
-        response = await fetch("/api/undergraduate-emails", { method: "POST", body });
-      } else {
-        response = await fetch("/api/undergraduate-emails", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload()),
-        });
-      }
+      const response = await fetch("/api/undergraduate-emails", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload()),
+      });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         toast.error(typeof data.error === "string" ? data.error : "The email could not be sent.");
@@ -164,6 +151,16 @@ export function UndergraduateEmailsManager() {
     const recipientIds = chosenIds();
     if (letter === "welcome") {
       return { letter, whatsAppUrl, headJudgeName, recipientIds };
+    }
+    if (letter === "arrangements") {
+      return {
+        letter,
+        sessionDate,
+        sessionTime,
+        meetingUrl,
+        evaluationFormUrl,
+        recipientIds,
+      };
     }
     if (letter === "honorarium") {
       return {
@@ -240,17 +237,23 @@ export function UndergraduateEmailsManager() {
       </CardHeader>
       <CardContent className="flex flex-col gap-4 [&_input]:border-border [&_input]:bg-white [&_select]:border-border [&_select]:bg-white">
         <Field label="Letter">
-          <select
-            className="h-9 w-full rounded-3xl border border-border bg-white px-3 text-sm"
-            value={letter}
-            onChange={(event) => setLetter(event.target.value as PostgraduateLetter)}
-          >
-            {LETTERS.map((value) => (
-              <option key={value} value={value}>
-                {POSTGRADUATE_LETTER_LABELS[value]}
-              </option>
-            ))}
-          </select>
+          {letters.length === 1 ? (
+            <p className="flex h-9 items-center rounded-3xl border border-border bg-white px-3 text-sm">
+              {POSTGRADUATE_LETTER_LABELS[letter]}
+            </p>
+          ) : (
+            <select
+              className="h-9 w-full rounded-3xl border border-border bg-white px-3 text-sm"
+              value={letter}
+              onChange={(event) => setLetter(event.target.value as PostgraduateLetter)}
+            >
+              {letters.map((value) => (
+                <option key={value} value={value}>
+                  {POSTGRADUATE_LETTER_LABELS[value]}
+                </option>
+              ))}
+            </select>
+          )}
         </Field>
 
         {letter === "welcome" ? (
@@ -277,9 +280,6 @@ export function UndergraduateEmailsManager() {
             </Field>
             <Field label="Evaluation form link">
               <Input value={evaluationFormUrl} onChange={(event) => setEvaluationFormUrl(event.target.value)} />
-            </Field>
-            <Field label="Marking rubric">
-              <Input type="file" onChange={(event) => setRubric(event.target.files?.[0] ?? null)} />
             </Field>
           </div>
         ) : null}

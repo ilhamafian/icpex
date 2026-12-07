@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { PG_DATES, UG_DATES } from "@/components/marketing/content";
+import { COMPETITION_NAMES } from "@/schemas/educationLevel";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
 
 export const cardGlassClass =
@@ -253,8 +254,8 @@ function DateGroup({
 export function DatesList() {
   return (
     <div className="flex flex-col gap-10">
-      <DateGroup title="Undergraduate" dates={UG_DATES} />
-      <DateGroup title="Postgraduate" dates={PG_DATES} />
+      <DateGroup title={COMPETITION_NAMES.UNDERGRADUATE} dates={UG_DATES} />
+      <DateGroup title={COMPETITION_NAMES.POSTGRADUATE} dates={PG_DATES} />
     </div>
   );
 }

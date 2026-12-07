@@ -1213,82 +1213,36 @@ export async function sendRegistrationSubmittedEmail(options: {
   documentRequirements?: DocumentRequirement[];
 }) {
   const { copy } = options;
-  if (options.educationLevel === "POSTGRADUATE") {
-    const contact = pgContactSentence();
-    const details = detailList([
-      ["Registration ID", options.registrationNumber],
-      ["Research Title", options.projectTitle],
-      ["Category", options.trackName || streamNameForLevel(copy, "POSTGRADUATE")],
-    ]);
-    const opening = `On behalf of the ${copy.name} committee, thank you for your registration in the ${copy.formalName} (${copy.name}).`;
-    const instructions = options.paymentDue
-      ? paymentInstructions(copy.name)
-      : undefined;
-    const paymentNote = options.paymentDue
-      ? `${pgPayBy(copy)} After payment, the secretariat will email you a link to upload your proof of payment.`
-      : "No payment is due for this registration.";
-    const fees = options.paymentDue
-      ? ["Fee", ...PG_FEE_LINES].join("\n")
-      : "";
-    const close = `Thank you, and we look forward to welcoming you to ${copy.name}!`;
-    await sendMail({
-      to: options.to,
-      educationLevel: "POSTGRADUATE",
-      subject: `${copy.name}: Letter of Acceptance (Postgraduate)`,
-      html: joinHtml([
-        PG_INTRO_HTML,
-        PG_PARTICIPANTS.html,
-        `<p>${escapeHtml(opening)}</p>`,
-        details.html,
-        options.paymentDue
-          ? `<p><strong>Fee</strong></p><ul>${PG_FEE_LINES.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`
-          : "",
-        instructions?.html,
-        `<p>${escapeHtml(paymentNote)}</p>`,
-        contact ? `<p>${escapeHtml(contact)}</p>` : "",
-        `<p>${escapeHtml(close)}</p>`,
-        pgSignOffHtml(copy),
-      ]),
-      text: joinText([
-        PG_INTRO_TEXT,
-        PG_PARTICIPANTS.text,
-        opening,
-        details.text,
-        fees,
-        instructions?.text,
-        paymentNote,
-        contact,
-        close,
-        pgSignOffText(copy),
-      ]),
-    });
-    return;
-  }
-  const contact = ugContactSentence();
+  const postgraduate = options.educationLevel === "POSTGRADUATE";
+  const contact = postgraduate ? pgContactSentence() : ugContactSentence();
+  const titleLabel = postgraduate ? "Research Title" : "Project Title";
   const details = detailList([
     ["Registration ID", options.registrationNumber],
-    ["Project Title", options.projectTitle],
-    ["Category", options.trackName || streamNameForLevel(copy, "UNDERGRADUATE")],
+    [titleLabel, options.projectTitle],
+    [
+      "Category",
+      options.trackName || streamNameForLevel(copy, options.educationLevel),
+    ],
+    ["Fee", options.paymentDue ? PG_FEE_LINES.join(", ") : "No payment is due"],
   ]);
-  const opening = `On behalf of the ${copy.name} committee, thank you for your registration in the ${copy.formalName} (${copy.name}).`;
-  const instructions = options.paymentDue ? paymentInstructions(copy.name) : undefined;
+  const opening = `On behalf of the ${copy.name} committee, thank you for your registration in the ${copy.formalName} (${copy.name}). Please find your registration details and payment instructions below.`;
+  const instructions = options.paymentDue
+    ? paymentInstructions(copy.name, options.registrationNumber)
+    : undefined;
   const paymentNote = options.paymentDue
-    ? `${pgPayBy(copy)} After payment, the secretariat will email you a link to upload your proof of payment.`
+    ? pgPayBy(copy)
     : "No payment is due for this registration.";
-  const fees = options.paymentDue ? ["Fee", ...PG_FEE_LINES].join("\n") : "";
   const close = `Thank you, and we look forward to welcoming you to ${copy.name}!`;
+  const levelLabel = postgraduate ? "Postgraduate" : "Undergraduate";
   await sendMail({
     to: options.to,
-    educationLevel: "UNDERGRADUATE",
-    subject: `${copy.name}: Letter of Acceptance (Undergraduate)`,
+    educationLevel: options.educationLevel,
+    subject: `${copy.name}: Letter of Acceptance (${levelLabel})`,
     html: joinHtml([
       PG_INTRO_HTML,
       PG_PARTICIPANTS.html,
       `<p>${escapeHtml(opening)}</p>`,
       details.html,
-      options.paymentDue
-        ? `<p><strong>Fee</strong></p><ul>${PG_FEE_LINES.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`
-        : "",
       instructions?.html,
       `<p>${escapeHtml(paymentNote)}</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
@@ -1300,7 +1254,6 @@ export async function sendRegistrationSubmittedEmail(options: {
       PG_PARTICIPANTS.text,
       opening,
       details.text,
-      fees,
       instructions?.text,
       paymentNote,
       contact,
@@ -1332,7 +1285,7 @@ export async function sendPaymentRequestEmail(options: {
   if (options.educationLevel === "POSTGRADUATE") {
     const contact = pgContactSentence();
     const total = formatMoney(options.amount, options.currency);
-    const instructions = paymentInstructions(copy.name, options.submissionNumber);
+    const instructions = paymentInstructions(copy.name, options.letter.registrationNumber);
     const link = uploadLink(options.payUrl, "Upload your proof of payment");
     const title = options.projects.map((project) => project.title).filter(Boolean).join("; ");
     const details = detailList([
@@ -1349,7 +1302,7 @@ export async function sendPaymentRequestEmail(options: {
     await sendMail({
       to: options.to,
       educationLevel: "POSTGRADUATE",
-      subject: `${copy.name}: Registration Fee Payment (${options.submissionNumber})`,
+      subject: `${copy.name}: Registration Fee Payment (${options.letter.registrationNumber})`,
       html: joinHtml([
         PG_INTRO_HTML,
         PG_PARTICIPANTS.html,
@@ -1383,7 +1336,7 @@ export async function sendPaymentRequestEmail(options: {
   }
   const contact = ugContactSentence();
   const total = formatMoney(options.amount, options.currency);
-  const instructions = paymentInstructions(copy.name, options.submissionNumber);
+  const instructions = paymentInstructions(copy.name, options.letter.registrationNumber);
   const link = uploadLink(options.payUrl, "Upload your proof of payment");
   const title = options.projects.map((project) => project.title).filter(Boolean).join("; ");
   const details = detailList([
@@ -1399,7 +1352,7 @@ export async function sendPaymentRequestEmail(options: {
   await sendMail({
     to: options.to,
     educationLevel: "UNDERGRADUATE",
-    subject: `${copy.name}: Registration Fee Payment (${options.submissionNumber})`,
+    subject: `${copy.name}: Registration Fee Payment (${options.letter.registrationNumber})`,
     html: joinHtml([
       PG_INTRO_HTML,
       PG_PARTICIPANTS.html,
@@ -1964,7 +1917,7 @@ export async function sendPaymentReminderEmail(options: {
   if (options.educationLevel === "POSTGRADUATE") {
     const contact = pgContactSentence();
     const due = formatMoney(options.amount, options.currency);
-    const instructions = paymentInstructions(copy.name, options.submissionNumber);
+    const instructions = paymentInstructions(copy.name, options.letter.registrationNumber);
     const link = uploadLink(options.payUrl, "Upload your proof of payment");
     const details = detailList([
       ["Registration ID", options.letter.registrationNumber],
@@ -2018,7 +1971,7 @@ export async function sendPaymentReminderEmail(options: {
   }
   const contact = ugContactSentence();
   const due = formatMoney(options.amount, options.currency);
-  const instructions = paymentInstructions(copy.name, options.submissionNumber);
+  const instructions = paymentInstructions(copy.name, options.letter.registrationNumber);
   const link = uploadLink(options.payUrl, "Upload your proof of payment");
   const details = detailList([
     ["Registration ID", options.letter.registrationNumber],
@@ -2758,7 +2711,7 @@ export async function sendPostgradJudgingArrangementsEmail(options: {
         .join("")}</ul>`,
       "<p>The main evaluation criteria are:</p>",
       `<ul>${criteria.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`,
-      "<p>Kindly complete the evaluation form. Marks must be submitted during the live session.</p>",
+      "<p>Kindly complete the evaluation form. Marks must be submitted during the live session. The marking rubric is in your assignment when you open it to score.</p>",
       form.html,
       `<p>${escapeHtml(marks)}</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
@@ -2772,22 +2725,13 @@ export async function sendPostgradJudgingArrangementsEmail(options: {
       details.text,
       `Below is the list of presentations to be evaluated:\n${rows.join("\n")}`,
       `The main evaluation criteria are:\n${criteria.map((line) => `- ${line}`).join("\n")}`,
-      "Kindly complete the evaluation form. Marks must be submitted during the live session.",
+      "Kindly complete the evaluation form. Marks must be submitted during the live session. The marking rubric is in your assignment when you open it to score.",
       form.text,
       marks,
       contact,
       close,
       pgSignOffText(copy, "judges"),
     ]),
-    attachments: options.rubric
-      ? [
-          {
-            filename: options.rubric.filename,
-            content: options.rubric.content,
-            contentType: options.rubric.contentType,
-          },
-        ]
-      : undefined,
   });
 }
 
@@ -3150,7 +3094,7 @@ export async function sendUndergradJudgingArrangementsEmail(options: {
   const form = uploadLink(options.evaluationFormUrl, "Evaluation form");
   const criteria = [
     "Video: innovation, problem–solution fit, technical quality, demonstration, impact and presentation (10 minutes)",
-    "Abstract: clarity, objectives, methodology, results, originality and impact (maximum 250 words, 3–5 keywords)",
+    "Abstract: clarity, objectives, methodology, results, originality and impact (maximum 300 words, 3–5 keywords)",
   ];
   const marks =
     "Please keep all entries confidential and declare any conflict of interest.";
@@ -3173,7 +3117,7 @@ export async function sendUndergradJudgingArrangementsEmail(options: {
         .join("")}</ul>`,
       "<p>The main evaluation criteria are:</p>",
       `<ul>${criteria.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`,
-      "<p>Kindly complete the evaluation form. The marking rubric is attached.</p>",
+      "<p>Kindly complete the evaluation form. The marking rubric is in your assignment when you open it to score.</p>",
       form.html,
       `<p>${escapeHtml(marks)}</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
@@ -3187,22 +3131,13 @@ export async function sendUndergradJudgingArrangementsEmail(options: {
       details.text,
       `Below is the list of projects to be evaluated:\n${rows.join("\n")}`,
       `The main evaluation criteria are:\n${criteria.map((line) => `- ${line}`).join("\n")}`,
-      "Kindly complete the evaluation form. The marking rubric is attached.",
+      "Kindly complete the evaluation form. The marking rubric is in your assignment when you open it to score.",
       form.text,
       marks,
       contact,
       close,
       pgSignOffText(copy, "judges"),
     ]),
-    attachments: options.rubric
-      ? [
-          {
-            filename: options.rubric.filename,
-            content: options.rubric.content,
-            contentType: options.rubric.contentType,
-          },
-        ]
-      : undefined,
   });
 }
 

@@ -63,7 +63,7 @@ export const PG_DATES = [
   ...SHARED_DATES,
   {
     date: "24–25 MAR 2027",
-    title: "5MT Presentation (Postgraduate only)",
+    title: "5MT Presentation",
     detail: "Online presentation.",
   },
   RESULTS_DATE,
@@ -186,7 +186,7 @@ export const OBJECTIVES = [
 ] as const;
 
 export const ABSTRACT_REQUIREMENTS = [
-  "Maximum 250 words",
+  "Maximum 300 words",
   "3–5 relevant keywords",
   "Clear and informative project title",
   "Written in English",
@@ -277,7 +277,7 @@ export const UG_ABSTRACT_CRITERIA = [
   "Key results or outcomes",
   "Originality, significance and potential impact",
   "Clarity, conciseness and readability",
-  "Maximum 250 words with 3–5 relevant keywords",
+  "Maximum 300 words with 3–5 relevant keywords",
 ];
 
 export const FULL_PAPER_CRITERIA = [
@@ -321,16 +321,20 @@ export const PG_LIVE_CRITERIA = [
 
 export const JURY_CALL_RULES = [
   {
-    title: "Experience",
-    text: "Substantial experience in innovation or research competitions is preferred. Applicants must not take part in I-CRIVE 2027 as a participant, team leader, team member, or supervisor.",
+    title: "1. Qualifications and Experience",
+    text: "Applicants must possess prior experience in innovation or research competitions and are prohibited from participating in I-CRIVE 2027 as a participant, team leader, team member, or supervisor.",
   },
   {
-    title: "Notification",
-    text: "An official letter is emailed to applicants who are appointed. Tell the secretariat immediately if you need to withdraw after you are appointed.",
+    title: "2. Appointment Process",
+    text: "Successful applicants will receive an official appointment letter via email. Any withdrawal following appointment must be communicated promptly to the Secretariat.",
   },
   {
-    title: "Conflict of interest",
-    text: "No juror, and no member of their immediate family, colleagues, or students, may have a current relationship with a participant they would judge. Jurors must declare any such relationship and must not judge that work. Failing to follow this rule can disqualify the juror and the related entry, including any prize.",
+    title: "3. Conflict of Interest Policy",
+    text: "Jurors are required to declare any conflict of interest involving participants, including family members, colleagues, or students, and must refrain from evaluating the related entry. Non-compliance may result in disqualification of both the juror and the entry.",
+  },
+  {
+    title: "4. Standards of Professional Conduct",
+    text: "Jurors are expected to evaluate all entries in a fair, objective, and confidential manner.",
   },
 ] as const;
 
@@ -358,17 +362,21 @@ export const JURY_DECLARATION =
 export const REVIEWER_DECLARATION =
   "I declare that I have read the role and responsibilities of an I-CRIVE 2027 reviewer. I understand that the I-CRIVE 2027 editorial board decides whether I am selected, and that I may be removed without prior notice if I do not fulfil my duties. I am solely responsible for my actions.";
 
-export const AWARDS = [
+export const AWARD_GROUPS = [
   {
-    amount: "RM 300",
-    titles: ["Best Video (UG)", "Best Presenter (PG)"],
+    title: "Undergraduate Innovation Project Competition",
+    awards: [
+      { amount: "RM 300", title: "Best Video" },
+      { amount: "RM 200", title: "Best Paper" },
+      { amount: "RM 150", title: "Best Abstract" },
+    ],
   },
   {
-    amount: "RM 200",
-    titles: ["Best Paper (UG & PG)"],
-  },
-  {
-    amount: "RM 150",
-    titles: ["Best Abstract (UG)", "Best Poster (PG)"],
+    title: "Five-Minute Thesis (5MT) Competition",
+    awards: [
+      { amount: "RM 300", title: "Best Presenter" },
+      { amount: "RM 200", title: "Best Paper" },
+      { amount: "RM 150", title: "Best Poster" },
+    ],
   },
 ] as const;

@@ -14,12 +14,12 @@ const TRACKS = [
   {
     href: "/guidelines/undergraduate",
     title: "Undergraduate",
-    text: "Innovation Project Competition",
+    text: "Innovation Project Competition Guidelines (Undergraduate)",
   },
   {
     href: "/guidelines/postgraduate",
     title: "Postgraduate",
-    text: "Five-Minute Thesis (5MT)",
+    text: "Five-Minute Thesis (5MT) Competition Guidelines (Postgraduate)",
   },
 ] as const;
 

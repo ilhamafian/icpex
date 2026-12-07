@@ -106,8 +106,6 @@ export async function createInvoicePdf(invoice: InvoiceInput): Promise<Buffer> {
   rightText(invoice.invoiceNumber, right, 10);
   y -= 14;
   rightText(`Issued ${formatDate(invoice.issuedAt)}`, right, 10);
-  y -= 14;
-  rightText(`Reference ${invoice.submissionNumber}`, right, 10);
   y -= 36;
 
   text(page, "Billed to", MARGIN, 10, bold);

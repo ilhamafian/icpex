@@ -38,7 +38,5 @@ export function MyAssignmentsManager({
     }));
   }, [initialAssignments, registrations]);
 
-  return (
-    <MyAssignmentsDataTable data={rows} judgingDueDate={judgingDueDate} />
-  );
+  return <MyAssignmentsDataTable data={rows} judgingDueDate={judgingDueDate} />;
 }

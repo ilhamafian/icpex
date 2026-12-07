@@ -25,7 +25,7 @@ export default function CallForJuryPage({
         "Please review the judging guidelines before applying. You will receive an email confirmation after submitting your application and a notification if your appointment is approved.",
         "Your expertise will be essential in recognizing and supporting outstanding ideas and innovations. We look forward to your participation.",
       ]}
-      rulesTitle="Jury"
+      rulesTitle="Jury Regulations"
       rules={JURY_CALL_RULES}
     />
   );

@@ -27,7 +27,7 @@ import {
   type DocumentRequirement,
 } from "@/schemas/documentRequirement";
 import {
-  EDUCATION_LEVEL_LABELS,
+  COMPETITION_NAMES,
   type EducationLevel,
 } from "@/schemas/educationLevel";
 import {
@@ -59,7 +59,7 @@ type SubmissionResult = {
 };
 
 const STEPS: { id: FormStep; label: string }[] = [
-  { id: "education", label: "Education level" },
+  { id: "education", label: "Competition" },
   { id: "university", label: "University" },
   { id: "projects", label: "Project" },
 ];
@@ -148,9 +148,21 @@ export function RegistrationForm({
   const startingType =
     startingCountry === MALAYSIA ? listedMalaysiaType(startingName) : "";
 
-  const [step, setStep] = useState<FormStep>("education");
+  const levelChosen = educationLevelLocked && Boolean(startingEducationLevel);
+  const [step, setStep] = useState<FormStep>(levelChosen ? "university" : "education");
   const [educationLevel, setEducationLevel] = useState<EducationLevel | "">(
     startingEducationLevel
+  );
+  const steps = (levelChosen ? STEPS.filter((item) => item.id !== "education") : STEPS).map(
+    (item) =>
+      item.id === "projects" && educationLevel === "POSTGRADUATE"
+        ? { ...item, label: "Research" }
+        : item
+  );
+  const openCategories = categories.filter(
+    (category) =>
+      !category.educationLevel ||
+      (educationLevel !== "" && category.educationLevel === educationLevel)
   );
   const [institutionName, setInstitutionName] = useState(() => {
     if (startingCountry !== MALAYSIA) return startingName;
@@ -224,7 +236,7 @@ export function RegistrationForm({
 
   function validateEducation(): boolean {
     if (!educationLevel || !educationLevels.includes(educationLevel)) {
-      setErrors({ education_level: "Select your education level." });
+      setErrors({ education_level: "Choose the competition you wish to participate in." });
       return false;
     }
     setErrors({});
@@ -358,22 +370,21 @@ export function RegistrationForm({
           Submitted
         </p>
         <h2 className="mt-3 text-2xl font-bold tracking-tight">
-          {mode === "edit" ? "Changes saved" : "Registration submitted"}
+          {mode === "edit" ? "Changes saved" : "Registration successful"}
         </h2>
         <p className={`mt-3 ${mutedTextClassName}`}>
-          Your submission number is{" "}
-          <span className="font-semibold text-[#10243c]">{result.submission_number}</span>
-          . The secretariat will follow up after reviewing your submission. Keep these
-          numbers for your records.
+          {mode === "edit" ? (
+            "Your changes have been saved."
+          ) : (
+            <>
+              Your registration is successful. The registration number is{" "}
+              <span className="font-semibold text-[#10243c]">
+                {result.projects.map((item) => item.registration_number).join(", ")}
+              </span>
+              . Thank you for your participation in I-CRIVE 2027.
+            </>
+          )}
         </p>
-        <ul className="mt-6 flex flex-col divide-y divide-[#d5e1ec] text-sm">
-          {result.projects.map((item) => (
-            <li key={item.registration_number} className="py-3">
-              <p className="truncate font-semibold text-[#10243c]">{item.title}</p>
-              <p className={mutedTextClassName}>{item.registration_number}</p>
-            </li>
-          ))}
-        </ul>
         <Link
           href="/"
           className="mt-6 inline-flex text-sm font-semibold text-[#8a6410] underline-offset-2 hover:underline"
@@ -384,7 +395,7 @@ export function RegistrationForm({
     );
   }
 
-  const stepIndex = STEPS.findIndex((s) => s.id === step);
+  const stepIndex = steps.findIndex((s) => s.id === step);
 
   return (
     <form
@@ -393,8 +404,8 @@ export function RegistrationForm({
       style={{ colorScheme: "light" }}
       noValidate
     >
-      <ol className="grid gap-3 sm:grid-cols-3">
-        {STEPS.map((s, index) => {
+      <ol className={`grid gap-3 ${steps.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
+        {steps.map((s, index) => {
           const active = index === stepIndex;
           const done = index < stepIndex;
           const marker = (
@@ -443,13 +454,13 @@ export function RegistrationForm({
       {step === "education" ? (
         <fieldset disabled={readOnly} className="min-w-0 border-0 p-0">
           <Section
-            title="Education level"
-            description="Choose the education level for this project before you enter the university and project details."
+            title="Competition"
+            description="Choose the competition you wish to participate in."
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 id="education_level"
-                label="Education level"
+                label="Competition"
                 error={errors.education_level}
               >
                 <select
@@ -463,11 +474,11 @@ export function RegistrationForm({
                   disabled={educationLevelLocked || educationLevels.length < 2}
                 >
                   <option value="" disabled>
-                    Select an education level
+                    Choose a competition
                   </option>
                   {educationLevels.map((level) => (
                     <option key={level} value={level}>
-                      {EDUCATION_LEVEL_LABELS[level]}
+                      {COMPETITION_NAMES[level]}
                     </option>
                   ))}
                 </select>
@@ -613,9 +624,9 @@ export function RegistrationForm({
           className="flex min-w-0 flex-col gap-8 border-0 p-0"
         >
           <p className={`${paperCardClassName} px-5 py-4 text-sm leading-relaxed text-[#5c6e82]`}>
-            Enter your project details for{" "}
+            Enter your details for{" "}
             <span className="font-semibold text-[#10243c]">{shownInstitutionName}</span>, including
-            participant, team, supervisors and documents.
+            participant, team and supervisors.
           </p>
           <FieldError message={errors.projects} />
           <ProjectFields
@@ -638,7 +649,7 @@ export function RegistrationForm({
         {stepIndex > 0 ? (
           <button
             type="button"
-            onClick={() => goTo(STEPS[stepIndex - 1].id)}
+            onClick={() => goTo(steps[stepIndex - 1].id)}
             disabled={loading}
             className="inline-flex h-12 items-center justify-center rounded-full border border-[#d5e1ec] bg-white px-7 text-sm font-bold tracking-wide text-[#10243c] transition-colors hover:bg-[#f3f6f9] disabled:opacity-60"
           >
@@ -652,7 +663,8 @@ export function RegistrationForm({
               loading ||
               (step === "projects" && anyUploading) ||
               !competitionId ||
-              categories.length === 0
+              categories.length === 0 ||
+              (step === "projects" && openCategories.length === 0)
             }
             className={primaryButtonClassName}
           >

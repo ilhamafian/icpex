@@ -2,10 +2,10 @@ import { UndergraduateEmailsManager } from "@/components/UndergraduateEmailsMana
 import { requirePortalSection } from "@/utils/requirePortalAccess";
 
 export default async function UndergraduateEmailsPage() {
-  await requirePortalSection("undergraduate-emails");
+  const session = await requirePortalSection("undergraduate-emails");
   return (
     <div className="px-4 lg:px-6">
-      <UndergraduateEmailsManager />
+      <UndergraduateEmailsManager role={session.role} />
     </div>
   );
 }

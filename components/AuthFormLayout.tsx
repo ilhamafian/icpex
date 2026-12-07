@@ -9,7 +9,7 @@ type AuthFormLayoutProps = {
   title: string;
   subtitle: string;
   children: React.ReactNode;
-  footer: React.ReactNode;
+  footer?: React.ReactNode;
   wide?: boolean;
 };
 
@@ -75,9 +75,11 @@ export function AuthFormLayout({
             <h1 className="mt-3 text-3xl font-bold tracking-tight text-balance">{title}</h1>
             <p className="mt-2 text-sm leading-relaxed text-white/75">{subtitle}</p>
             <div className="mt-8">{children}</div>
-            <p className="mt-6 text-center text-sm text-white/60 [&_a]:font-semibold [&_a]:text-[#e8b84a] [&_a]:underline-offset-2 hover:[&_a]:underline">
-              {footer}
-            </p>
+            {footer ? (
+              <p className="mt-6 text-center text-sm text-white/60 [&_a]:font-semibold [&_a]:text-[#e8b84a] [&_a]:underline-offset-2 hover:[&_a]:underline">
+                {footer}
+              </p>
+            ) : null}
           </LiquidGlass>
         </main>
       </div>

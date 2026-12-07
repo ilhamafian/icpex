@@ -13,6 +13,9 @@ export const APPLICANT_TITLES = [
   "Dr",
   "Prof.",
   "Assoc. Prof.",
+  "Prof. Ts. Dr.",
+  "Assoc. Prof. Ts. Dr.",
+  "Ts. Dr.",
   "Ir.",
   "Ts.",
 ] as const;

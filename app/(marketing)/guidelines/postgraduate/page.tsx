@@ -8,7 +8,7 @@ import {
 } from "@/components/marketing/content";
 
 export const metadata: Metadata = {
-  title: "Postgraduate Guidelines",
+  title: "Five-Minute Thesis (5MT) Competition Guidelines (Postgraduate)",
   description:
     "Judging criteria for the postgraduate Five-Minute Thesis competition.",
 };
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function PostgraduateGuidelinesPage() {
   return (
     <JudgingCriteriaPage
-      title="Postgraduate Five-Minute Thesis (5MT)"
+      title="Five-Minute Thesis (5MT) Competition Guidelines (Postgraduate)"
       panels={[
         { title: "Research poster", items: PG_POSTER_CRITERIA },
         { title: "Live presentation (5MT)", items: PG_LIVE_CRITERIA },

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 
 import {
+  lettersForTrackRole,
   postgraduateLetterSchema,
   postgraduateLetterSendSchema,
 } from "@/schemas/postgraduateLetter";
@@ -34,7 +35,10 @@ export async function GET(req: NextRequest) {
     const parsed = postgraduateLetterSchema.safeParse(
       req.nextUrl.searchParams.get("letter")
     );
-    if (!parsed.success) {
+    if (
+      !parsed.success ||
+      !lettersForTrackRole("undergraduate", session.role).includes(parsed.data)
+    ) {
       return createResponse({ error: "Choose a letter." }, 400);
     }
 
@@ -83,9 +87,16 @@ export async function POST(req: NextRequest) {
     }
 
     const parsed = postgraduateLetterSendSchema.safeParse(payload);
-    if (!parsed.success) {
+    if (
+      !parsed.success ||
+      !lettersForTrackRole("undergraduate", session.role).includes(parsed.data.letter)
+    ) {
       return createResponse(
-        { error: parsed.error.issues[0]?.message ?? "Check the form and try again." },
+        {
+          error: parsed.success
+            ? "Choose a letter."
+            : (parsed.error.issues[0]?.message ?? "Check the form and try again."),
+        },
         400
       );
     }

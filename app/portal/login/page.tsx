@@ -16,8 +16,7 @@ export default async function PortalLoginPage() {
   return (
     <AuthFormLayout
       title="Sign in"
-      subtitle="Sign in with your credentials. Invited users use the email from their invitation."
-      footer="Internal access only"
+      subtitle="Sign in with the email address specified in your invitation."
     >
       {hadSession ? (
         <p className="mb-4 rounded-xl border border-white/15 bg-[#07111d]/45 px-3 py-2 text-sm text-white/75">

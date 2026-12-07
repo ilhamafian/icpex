@@ -20,23 +20,20 @@ import {
 import { cn } from "@/lib/utils";
 
 const CATEGORIES = [
-  { href: "/categories/undergraduate", label: "Undergraduate" },
-  { href: "/categories/postgraduate", label: "Postgraduate" },
+  { href: "/categories/undergraduate", label: "Undergraduate Innovation Project Competition" },
+  { href: "/categories/postgraduate", label: "Five-Minute Thesis (5MT) Competition" },
 ];
 
 const MORE = [
   { href: "/call-for-jury", label: "Call for Jury" },
   { href: "/call-for-reviewers", label: "Call for Reviewers" },
   { href: "/publications", label: "Publication Opportunities" },
-  { href: "/guidelines/undergraduate", label: "Undergraduate Guidelines" },
-  { href: "/guidelines/postgraduate", label: "Postgraduate Guidelines" },
+  { href: "/guidelines/undergraduate", label: "Innovation Project Competition Guidelines (Undergraduate)" },
+  { href: "/guidelines/postgraduate", label: "Five-Minute Thesis (5MT) Competition Guidelines (Postgraduate)" },
   { href: "/awards", label: "Awards" },
   { href: "/committee", label: "Organising Committee" },
   { href: "/contact", label: "Contact Us" },
 ];
-
-const GLASS_SHADOW =
-  "shadow-[0_10px_40px_rgb(0_0_0/0.18),inset_0_1px_0_rgb(255_255_255/0.45)]";
 
 /** Navy fill so the scrolled bar refracts the page instead of turning solid white. */
 const scrolledTint = "rgb(7 17 29 / 0.55)";
@@ -72,31 +69,6 @@ function BrandLogo() {
         priority
         className="h-10 w-auto sm:h-11"
       />
-    </Link>
-  );
-}
-
-function RegisterGlassButton({
-  className,
-  contentClassName,
-  onClick,
-}: {
-  className?: string;
-  contentClassName?: string;
-  onClick?: () => void;
-}) {
-  return (
-    <Link href="/register" onClick={onClick} className={cn("inline-flex rounded-full", className)}>
-      <LiquidGlass
-        tint={0.2}
-        className={cn(GLASS_SHADOW, "w-full text-white transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97] motion-reduce:transition-none motion-reduce:hover:scale-100")}
-        contentClassName={cn(
-          "flex items-center justify-center px-5 py-2 text-sm font-medium [text-shadow:0_1px_2px_rgb(0_0_0/0.25)]",
-          contentClassName
-        )}
-      >
-        Register
-      </LiquidGlass>
     </Link>
   );
 }
@@ -203,7 +175,7 @@ function Dropdown({
   pathname: string;
 }) {
   return (
-    <div className="invisible absolute top-full left-1/2 z-50 w-64 -translate-x-1/2 pt-3 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+    <div className="invisible absolute top-full left-1/2 z-50 w-max max-w-[22rem] -translate-x-1/2 pt-3 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
       <div className="rounded-2xl bg-[#07111d]/95 p-2 text-sm shadow-xl ring-1 ring-white/10">
         {items.map((item) => (
           <Link
@@ -258,7 +230,6 @@ export function SiteHeader() {
           >
             Login
           </NavbarButton>
-          <RegisterGlassButton />
         </div>
       </NavBody>
 
@@ -314,11 +285,6 @@ export function SiteHeader() {
             >
               Login
             </NavbarButton>
-            <RegisterGlassButton
-              className="w-full"
-              contentClassName="w-full py-3"
-              onClick={closeMobileMenu}
-            />
           </div>
         </MobileNavMenu>
       </MobileNav>

@@ -8,7 +8,7 @@ import {
 } from "@/components/marketing/content";
 
 export const metadata: Metadata = {
-  title: "Undergraduate Guidelines",
+  title: "Innovation Project Competition Guidelines (Undergraduate)",
   description:
     "Judging criteria for the undergraduate innovation project competition.",
 };
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function UndergraduateGuidelinesPage() {
   return (
     <JudgingCriteriaPage
-      title="Undergraduate Innovation Project Competition"
+      title="Innovation Project Competition Guidelines (Undergraduate)"
       panels={[
         { title: "Video presentation", items: UG_VIDEO_CRITERIA },
         { title: "Abstract", items: UG_ABSTRACT_CRITERIA },

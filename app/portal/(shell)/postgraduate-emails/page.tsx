@@ -2,10 +2,10 @@ import { PostgraduateEmailsManager } from "@/components/PostgraduateEmailsManage
 import { requirePortalSection } from "@/utils/requirePortalAccess";
 
 export default async function PostgraduateEmailsPage() {
-  await requirePortalSection("postgraduate-emails");
+  const session = await requirePortalSection("postgraduate-emails");
   return (
     <div className="px-4 lg:px-6">
-      <PostgraduateEmailsManager />
+      <PostgraduateEmailsManager role={session.role} />
     </div>
   );
 }

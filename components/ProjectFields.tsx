@@ -10,10 +10,12 @@ import {
   type DocumentRequirement,
 } from "@/schemas/documentRequirement";
 import {
-  EDUCATION_LEVEL_LABELS,
+  COMPETITION_NAMES,
   type EducationLevel,
 } from "@/schemas/educationLevel";
 import {
+  ABSTRACT_WORD_LIMIT,
+  countWords,
   maxAdditionalMembers,
   maxTeamSize,
 } from "@/schemas/registrationSchema";
@@ -238,10 +240,6 @@ export function ProjectFields({
     levelRequirements,
     "BEFORE_PAYMENT"
   );
-  const afterPayment = requirementsForTiming(
-    levelRequirements,
-    "AFTER_PAYMENT"
-  );
 
   function set<K extends keyof ProjectState>(key: K, value: ProjectState[K]) {
     onChange((current) => ({ ...current, [key]: value }));
@@ -400,7 +398,7 @@ export function ProjectFields({
             disabled={levelCategories.length === 0}
           >
             {levelCategories.length === 0 ? (
-              <option value="">No categories available</option>
+              <option value="">No categories are open for this competition</option>
             ) : (
               levelCategories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -412,10 +410,7 @@ export function ProjectFields({
         </Field>
       </Section>
 
-      <Section
-        title="Participant"
-        description="The main contact for this project. No account is created."
-      >
+      <Section title="Participant information">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id={id("participant.name")} label="Full name" error={errors["participant.name"]}>
             <input
@@ -467,7 +462,7 @@ export function ProjectFields({
           </Field>
           <Field
             id={id("participant.education_level")}
-            label="Education level"
+            label="Competition"
             error={errors["participant.education_level"]}
           >
             <select
@@ -483,13 +478,13 @@ export function ProjectFields({
             >
               {educationLevels.map((level) => (
                 <option key={level} value={level}>
-                  {EDUCATION_LEVEL_LABELS[level]}
+                  {COMPETITION_NAMES[level]}
                 </option>
               ))}
             </select>
             {educationLevelLocked ? (
               <p className={mutedTextClassName}>
-                Chosen on the education level step.
+                Chosen when you started registration.
               </p>
             ) : null}
           </Field>
@@ -526,8 +521,19 @@ export function ProjectFields({
         </div>
       </Section>
 
-      <Section title="Project" description="Describe the project you are submitting.">
-        <Field id={id("project.title")} label="Project title" error={errors["project.title"]}>
+      <Section
+        title={individual ? "Research" : "Project"}
+        description={
+          individual
+            ? "Describe the research you are submitting."
+            : "Describe the project you are submitting."
+        }
+      >
+        <Field
+          id={id("project.title")}
+          label={individual ? "Research title" : "Project title"}
+          error={errors["project.title"]}
+        >
           <input
             id={id("project.title")}
             type="text"
@@ -544,20 +550,24 @@ export function ProjectFields({
             onChange={(e) => set("projectAbstract", e.target.value)}
             className={textareaClassName}
             aria-invalid={Boolean(errors["project.abstract"])}
+            aria-describedby={id("project.abstract.hint")}
           />
+          <p id={id("project.abstract.hint")} className={mutedTextClassName}>
+            {countWords(project.projectAbstract)} / {ABSTRACT_WORD_LIMIT} words
+          </p>
         </Field>
       </Section>
 
       <Section
-        title={project.educationLevel === "POSTGRADUATE" ? "Participant" : "Team"}
+        title={individual ? "Participant" : "Team"}
         description={
-          project.educationLevel === "POSTGRADUATE"
-            ? "Postgraduate entry is individual. The participant is the only person on this project. The lead defaults to the participant if left blank."
-            : "Name the team lead and any other students. A team can have at most five people, including the lead. The lead defaults to the participant if left blank."
+          individual
+            ? undefined
+            : "A team can have at most five people, including the lead. The lead defaults to the participant if left blank."
         }
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id={id("team.lead.name")} label="Lead name" error={errors["team.lead.name"]}>
+          <Field id={id("team.lead.name")} label="Name" error={errors["team.lead.name"]}>
             <input
               id={id("team.lead.name")}
               type="text"
@@ -568,7 +578,7 @@ export function ProjectFields({
               aria-invalid={Boolean(errors["team.lead.name"])}
             />
           </Field>
-          <Field id={id("team.lead.email")} label="Lead email" error={errors["team.lead.email"]}>
+          <Field id={id("team.lead.email")} label="Email" error={errors["team.lead.email"]}>
             <input
               id={id("team.lead.email")}
               type="email"
@@ -581,12 +591,6 @@ export function ProjectFields({
           </Field>
         </div>
 
-        <p className="text-sm leading-relaxed text-[#10243c]">
-          <span className="font-bold tracking-wide text-[#8a6410]">
-            GROUP REGISTRATION OFFER
-          </span>
-          {" — register five (5) entries and enjoy the sixth (6th) entry FREE!"}
-        </p>
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-[#10243c]">
@@ -736,30 +740,15 @@ export function ProjectFields({
         </div>
       </Section>
 
-      <Section
-        title="Documents"
-        description={
-          beforePayment.length > 0
-            ? `Upload the required files for the ${EDUCATION_LEVEL_LABELS[project.educationLevel].toLowerCase()} stream.`
-            : afterPayment.length > 0
-              ? "These documents are requested after payment is confirmed."
-              : "No documents are required for this stream."
-        }
-      >
-        {beforePayment.length === 0 ? (
-          <p className={mutedTextClassName}>
-            {afterPayment.length > 0
-              ? "Nothing to upload now. The secretariat will email a link for the remaining documents after payment is confirmed."
-              : "This competition has no document uploads configured for your education level."}
-          </p>
-        ) : (
-          beforePayment.map((requirement) =>
+      {beforePayment.length === 0 ? null : (
+        <Section title="Documents" description="Upload the files required before payment.">
+          {beforePayment.map((requirement) =>
             requirement.input_type === "LINK"
               ? renderLinkRequirement(requirement)
               : renderFileRequirement(requirement)
-          )
-        )}
-      </Section>
+          )}
+        </Section>
+      )}
     </div>
   );
 }

@@ -29,6 +29,15 @@ export function teamSizeError(
 /** Projects one university can enter in a single submission. */
 export const MAX_PROJECTS_PER_SUBMISSION = 1;
 
+/** Word cap for the abstract entered on the registration form. */
+export const ABSTRACT_WORD_LIMIT = 300;
+
+export function countWords(value: string): number {
+  const trimmed = value.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+}
+
 /** Every Nth project from the same university (per competition) is free. */
 export const FREE_PROJECT_EVERY = 6;
 
@@ -59,7 +68,13 @@ export const registrationSchema = z.object({
   }),
   project: z.object({
     title: z.string().min(1),
-    abstract: z.string().min(1),
+    abstract: z
+      .string()
+      .min(1)
+      .refine(
+        (value) => countWords(value) <= ABSTRACT_WORD_LIMIT,
+        `Abstract must be ${ABSTRACT_WORD_LIMIT} words or fewer.`
+      ),
   }),
   team: z.object({
     lead: z.object({

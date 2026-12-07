@@ -145,7 +145,14 @@ export async function POST(
       });
     }
 
-    const invoiceNumber = submission.invoice_number ?? invoiceNumberFor(submission.submission_number);
+    const registrationNumbers = registrations.map(
+      (registration) => registration.registration_number
+    );
+    const invoiceNumber =
+      submission.invoice_number ??
+      (registrationNumbers.length === 1
+        ? registrationNumbers[0]
+        : invoiceNumberFor(submission.submission_number));
     await submissionModel.update(
       id,
       {

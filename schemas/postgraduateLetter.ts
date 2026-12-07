@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { UserRole } from "@/schemas/userRole";
+
 export const postgraduateLetterSchema = z.enum([
   "welcome",
   "arrangements",
@@ -129,3 +131,36 @@ export const postgraduateLetterSendSchema = z.discriminatedUnion("letter", [
 ]);
 
 export type PostgraduateLetterSend = z.infer<typeof postgraduateLetterSendSchema>;
+
+const JUDGE_LEADER_LETTERS: PostgraduateLetter[] = [
+  "welcome",
+  "arrangements",
+  "judge-certificate",
+];
+
+/** Letters a role may compose on one competition's email page. */
+export function lettersForTrackRole(
+  track: "undergraduate" | "postgraduate",
+  role: UserRole
+): PostgraduateLetter[] {
+  const judgeLeader =
+    (track === "undergraduate" && role === "UNDERGRAD_JUDGE_LEADER") ||
+    (track === "postgraduate" && role === "POSTGRAD_JUDGE_LEADER");
+  if (judgeLeader) return JUDGE_LEADER_LETTERS;
+
+  if (role === "REVIEWER_LEADER") {
+    return ["review-guidelines", "reviewer-certificate"];
+  }
+
+  if (track === "undergraduate" && role === "UNDERGRAD_SECRETARIAT") {
+    return ["honorarium"];
+  }
+
+  if (track === "postgraduate") {
+    return postgraduateLetterSchema.options.filter(
+      (value) => !JUDGE_LEADER_LETTERS.includes(value)
+    );
+  }
+
+  return [...postgraduateLetterSchema.options];
+}
