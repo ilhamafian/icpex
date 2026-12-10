@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
             submission_id: submissionId,
             amount: fee,
             currency: quote.currency,
-            status: quote.total === 0 ? "PAID" : "REVIEW",
+            status: quote.total === 0 ? "PAID" : "AWAITING",
           })
         );
         created.paymentIds.push(toIdString(payment._id));

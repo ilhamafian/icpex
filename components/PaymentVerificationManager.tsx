@@ -388,10 +388,8 @@ export function PaymentVerificationManager({
   const [educationLevel, setEducationLevel] = useState<EducationLevel>(
     lockedEducationLevel ?? "UNDERGRADUATE"
   );
-  const hideReviewTab = lockedEducationLevel === "UNDERGRADUATE";
-  const [tab, setTab] = useState<PaymentTab>(
-    hideReviewTab ? "AWAITING" : "REVIEW"
-  );
+  const hideReviewTab = true;
+  const [tab, setTab] = useState<PaymentTab>("AWAITING");
   const [query, setQuery] = useState("");
   const [grouping, setGrouping] = useState<GroupingState>([]);
   const [expanded, setExpanded] = useState<ExpandedState>(true);
@@ -537,88 +535,6 @@ export function PaymentVerificationManager({
     } catch {
       toast.error("Failed to save prices.");
       return false;
-    }
-  }
-
-  async function sendPaymentRequest(group: SubmissionPaymentGroup) {
-    if (!group.submission) return;
-    const fees = draftFees(group);
-    if (!fees) {
-      toast.error("Enter a valid fee for every project.");
-      return;
-    }
-    const total = fees.reduce((sum, fee) => sum + fee.amount, 0);
-
-    setBusyId(group.id);
-    try {
-      const res = await fetch(
-        `/api/submissions/${group.submission._id}/payment-request`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fees }),
-        }
-      );
-      const data = (await res.json().catch(() => null)) as {
-        error?: unknown;
-        warning?: string;
-        group?: SubmissionPaymentGroup;
-      } | null;
-      if (!res.ok) {
-        toast.error(
-          typeof data?.error === "string"
-            ? data.error
-            : "Failed to send the payment request."
-        );
-        return;
-      }
-      if (data?.group) replaceGroup(data.group);
-      else await refreshGroup(group);
-      if (data?.warning) toast.warning(data.warning);
-      toast.success(
-        total === 0
-          ? "Marked as no charge and emailed the participants."
-          : "Payment request sent."
-      );
-    } catch {
-      toast.error("Failed to send the payment request.");
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function resendPaymentRequest(group: SubmissionPaymentGroup) {
-    if (!group.submission) return;
-    setBusyId(group.id);
-    try {
-      const res = await fetch(
-        `/api/submissions/${group.submission._id}/payment-request`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: "{}",
-        }
-      );
-      const data = (await res.json().catch(() => null)) as {
-        error?: unknown;
-        warning?: string;
-        group?: SubmissionPaymentGroup;
-      } | null;
-      if (!res.ok) {
-        toast.error(
-          typeof data?.error === "string"
-            ? data.error
-            : "Failed to resend the payment request."
-        );
-        return;
-      }
-      if (data?.group) replaceGroup(data.group);
-      if (data?.warning) toast.warning(data.warning);
-      toast.success("Payment request resent.");
-    } catch {
-      toast.error("Failed to resend the payment request.");
-    } finally {
-      setBusyId(null);
     }
   }
 
@@ -1028,10 +944,6 @@ export function PaymentVerificationManager({
               </>
             );
             const hasActionsMenu =
-              canEdit ||
-              (tab === "AWAITING" &&
-                Boolean(group.submission) &&
-                !group.submission?.balance_due) ||
               tab === "PENDING" ||
               tab === "PAID" ||
               tab === "FAILED";
@@ -1044,66 +956,23 @@ export function PaymentVerificationManager({
                     registrationNumber={item.registration.registration_number}
                   />
                 ) : null}
-                {canEdit ? (
-                  <>
-                    <Button
-                      size="sm"
-                      disabled={busy || draftTotal === null}
-                      onClick={() => void sendPaymentRequest(group)}
-                    >
-                      <IconMail />
-                      {draftTotal === 0 ? "Mark as no charge" : "Send request"}
-                    </Button>
-                    <RowActionsMenu label={menuLabel} disabled={busy}>
-                      <DropdownMenuItem
-                        onSelect={() => {
-                          setBusyId(group.id);
-                          void saveFees(group)
-                            .then((saved) => {
-                              if (saved) toast.success("Prices saved.");
-                            })
-                            .finally(() => setBusyId(null));
-                        }}
-                      >
-                        <IconDeviceFloppy />
-                        Save prices without sending
-                      </DropdownMenuItem>
-                      {reviewStatusItems}
-                    </RowActionsMenu>
-                  </>
-                ) : null}
-                {tab === "AWAITING" &&
-                groupTab(group) === "AWAITING" &&
-                group.submission ? (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() =>
-                        void submissionAction(
-                          group,
-                          "payment-reminder",
-                          {},
-                          "Payment reminder sent."
-                        )
-                      }
-                    >
-                      <IconBell />
-                      Remind
-                    </Button>
-                    {group.submission.balance_due ? null : (
-                      <RowActionsMenu label={menuLabel} disabled={busy}>
-                        <DropdownMenuItem
-                          onSelect={() => void resendPaymentRequest(group)}
-                        >
-                          <IconMail />
-                          Resend payment request
-                        </DropdownMenuItem>
-                        {reviewStatusItems}
-                      </RowActionsMenu>
-                    )}
-                  </>
+                {tab === "AWAITING" && group.submission ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      void submissionAction(
+                        group,
+                        "payment-reminder",
+                        {},
+                        "Payment reminder sent."
+                      )
+                    }
+                  >
+                    <IconBell />
+                    Remind
+                  </Button>
                 ) : null}
                 {tab === "PENDING" ? (
                   <>
@@ -1180,11 +1049,7 @@ export function PaymentVerificationManager({
                       onSelect={() =>
                         void setPaymentStatus(
                           group,
-                          receiptUrl
-                            ? "PENDING"
-                            : group.submission?.payment_requested_at
-                              ? "AWAITING"
-                              : "REVIEW"
+                          receiptUrl ? "PENDING" : "AWAITING"
                         )
                       }
                     >

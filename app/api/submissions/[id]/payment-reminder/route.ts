@@ -44,7 +44,9 @@ export async function POST(
     const payments = await new PaymentModel().find({ submission_id: id });
     if (
       payments.length === 0 ||
-      !payments.every((payment) => payment.status === "AWAITING")
+      !payments.every(
+        (payment) => payment.status === "AWAITING" || payment.status === "REVIEW"
+      )
     ) {
       return createResponse(
         { error: "Reminders can only be sent while payment is awaited." },
