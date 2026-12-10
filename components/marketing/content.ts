@@ -299,6 +299,18 @@ export const FULL_PAPER_CRITERIA = [
 ];
 
 export const PG_POSTER_CRITERIA = [
+  "Clear and informative research title",
+  "Clarity of research problem and objectives",
+  "Appropriate presentation of methodology",
+  "Key findings, research progress or expected outcomes",
+  "Originality, significance and potential impact",
+  "Logical organisation and content flow",
+  "Effective use of visuals, diagrams and illustrations",
+  "Creativity and visual attractiveness",
+  "Readability and clarity of information",
+];
+
+export const PG_LIVE_CRITERIA = [
   "Clarity and effectiveness of the introduction and background",
   "Clear articulation of the research problem and objectives",
   "Concise and appropriate explanation of the research methodology",
@@ -313,19 +325,6 @@ export const PG_POSTER_CRITERIA = [
   "Demonstration of subject knowledge and understanding in the Q&A session",
   "Ability to provide clear, relevant, and well-reasoned answers to questions",
   "Professionalism, communication skills, and composure in the Q&A session",
-];
-
-export const PG_LIVE_CRITERIA = [
-  "Clear introduction and research background",
-  "Clear explanation of research problem and objectives",
-  "Concise explanation of research methodology",
-  "Key findings or expected outcomes",
-  "Significance and potential contribution of the research",
-  "Logical presentation flow",
-  "Ability to explain complex research concepts to a non-specialist audience",
-  "Clarity of speech, confidence and appropriate pace",
-  "Audience engagement and presentation delivery",
-  "Effective time management within the five-minute presentation limit",
 ];
 
 export const JURY_CALL_RULES = [
