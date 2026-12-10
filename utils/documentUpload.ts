@@ -182,7 +182,7 @@ export async function submitAfterPaymentDocuments(
   }
   if (registration.documents_submitted_at) {
     return {
-      error: "These documents have already been submitted. Contact the secretariat to replace a file.",
+      error: "These documents have already been submitted. Thank you for your submission.",
       status: 409,
     };
   }

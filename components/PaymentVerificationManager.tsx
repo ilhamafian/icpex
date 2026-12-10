@@ -1029,20 +1029,6 @@ export function PaymentVerificationManager({
                     Document reminder
                   </Button>
                 ) : null}
-                {tab === "PAID" &&
-                documentUpload?.submittedAt &&
-                group.submission ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() =>
-                      setDocumentRegistrationId(item.registration._id)
-                    }
-                  >
-                    Documents
-                  </Button>
-                ) : null}
                 {tab === "PAID" || tab === "FAILED" ? (
                   <RowActionsMenu label={menuLabel} disabled={busy}>
                     <DropdownMenuItem

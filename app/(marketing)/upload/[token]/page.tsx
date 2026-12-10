@@ -99,13 +99,26 @@ function Submitted({
         {upload.requirements.map((requirement) => (
           <li key={requirement.requirementId}>
             <span className="font-medium">{requirement.label}</span>
-            <span className={`block ${mutedTextClassName}`}>
-              {requirement.fileName
-                ? requirement.fileName
-                : requirement.required
-                  ? "Missing"
-                  : "Not submitted"}
-            </span>
+            {requirement.fileUrl ? (
+              <a
+                href={requirement.fileUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="block break-all text-[#10243c] underline underline-offset-4 hover:text-[#8a6410]"
+              >
+                {requirement.inputType === "LINK"
+                  ? requirement.fileUrl
+                  : requirement.fileName || requirement.fileUrl}
+              </a>
+            ) : (
+              <span className={`block ${mutedTextClassName}`}>
+                {requirement.fileName
+                  ? requirement.fileName
+                  : requirement.required
+                    ? "Missing"
+                    : "Not submitted"}
+              </span>
+            )}
           </li>
         ))}
       </ul>
