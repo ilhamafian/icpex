@@ -148,14 +148,6 @@ function PaymentAction({
     );
   }
 
-  if (payment.status === "REVIEW") {
-    return (
-      <section className={`${paperCardClassName} px-5 py-6 sm:px-7 sm:py-7`}>
-        <p className={mutedTextClassName}>This payment link is not active yet.</p>
-      </section>
-    );
-  }
-
   if (!payment.bank) {
     return (
       <section className={`${paperCardClassName} px-5 py-6 sm:px-7 sm:py-7`}>

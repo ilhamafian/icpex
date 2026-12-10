@@ -16,7 +16,10 @@ import {
 } from "@/lib/email";
 import { createResponse, handleError } from "@/utils/apiHelper";
 import { preparePublicSubmission } from "@/utils/preparePublicSubmission";
-import { advanceRegistrationIfPaid } from "@/utils/submissionPayments";
+import {
+  advanceRegistrationIfPaid,
+  ensurePaymentUrl,
+} from "@/utils/submissionPayments";
 
 /** Public: register one project from one university. Payment is requested later by email. */
 export async function POST(req: NextRequest) {
@@ -123,6 +126,14 @@ export async function POST(req: NextRequest) {
       );
 
       const copy = competitionEmailCopy(competition);
+      let payUrl: string | undefined;
+      if (quote.total > 0) {
+        try {
+          payUrl = await ensurePaymentUrl(submission);
+        } catch (linkError) {
+          console.error("Payment link failed:", linkError);
+        }
+      }
       try {
         await Promise.all(
           projects.map((project, index) => {
@@ -147,6 +158,7 @@ export async function POST(req: NextRequest) {
                   trackName: categoryNameById.get(String(project.category_id)) ?? "",
                   projectTitle: project.project.title,
                   paymentDue: results[index].fee > 0,
+                  payUrl: results[index].fee > 0 ? payUrl : undefined,
                   copy,
                   documentRequirements,
                 })

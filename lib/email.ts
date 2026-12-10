@@ -1210,6 +1210,8 @@ export async function sendRegistrationSubmittedEmail(options: {
   projectTitle: string;
   /** When false, the registration is free and no payment email will follow. */
   paymentDue: boolean;
+  /** Proof-of-payment page. Present when a fee is due. */
+  payUrl?: string;
   copy: CompetitionEmailCopy;
   documentRequirements?: DocumentRequirement[];
 }) {
@@ -1230,8 +1232,14 @@ export async function sendRegistrationSubmittedEmail(options: {
   const instructions = options.paymentDue
     ? paymentInstructions(copy.name, options.registrationNumber)
     : undefined;
+  const link =
+    options.paymentDue && options.payUrl
+      ? uploadLink(options.payUrl, "Upload your proof of payment")
+      : undefined;
   const paymentNote = options.paymentDue
-    ? pgPayBy(copy)
+    ? link
+      ? `${pgPayBy(copy)} After payment, open the link below to upload your proof of payment.`
+      : pgPayBy(copy)
     : "No payment is due for this registration.";
   const close = `Thank you, and we look forward to welcoming you to ${copy.name}!`;
   const levelLabel = postgraduate ? "Postgraduate" : "Undergraduate";
@@ -1246,6 +1254,7 @@ export async function sendRegistrationSubmittedEmail(options: {
       details.html,
       instructions?.html,
       `<p>${escapeHtml(paymentNote)}</p>`,
+      link?.html,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
       `<p>${escapeHtml(close)}</p>`,
       pgSignOffHtml(copy),
@@ -1257,6 +1266,7 @@ export async function sendRegistrationSubmittedEmail(options: {
       details.text,
       instructions?.text,
       paymentNote,
+      link?.text,
       contact,
       close,
       pgSignOffText(copy),
@@ -1350,7 +1360,7 @@ export async function sendPaymentRequestEmail(options: {
     ["Fee", total],
   ]);
   const opening = `On behalf of the ${copy.name} committee, thank you for your registration in the ${copy.formalName} (${copy.name}). Please find your registration details and payment instructions below.`;
-  const paymentNote = pgPayBy(copy);
+  const paymentNote = `${pgPayBy(copy)} After payment, open the link below to upload your proof of payment.`;
   const close = `Thank you, and we look forward to welcoming you to ${copy.name}!`;
   const invoice =
     options.invoicePdf && options.invoiceNumber

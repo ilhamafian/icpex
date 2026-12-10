@@ -40,7 +40,10 @@ export async function POST(
     }
 
     const open = payments.every(
-      (payment) => payment.status === "AWAITING" || payment.status === "PENDING"
+      (payment) =>
+        payment.status === "AWAITING" ||
+        payment.status === "PENDING" ||
+        payment.status === "REVIEW"
     );
     if (!open) {
       return createResponse(

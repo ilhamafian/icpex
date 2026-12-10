@@ -20,6 +20,9 @@ import {
   VIDEO_RULES,
 } from "@/components/marketing/content";
 
+const FULL_PAPER_TEMPLATE_HREF =
+  "/files/" + encodeURIComponent("I-CRIVE2027_Full paper template_JTeC.docx");
+
 export const metadata: Metadata = {
   title: "Undergraduate",
   description: "Undergraduate Innovation Project Competition — six tracks and a 10-minute research video.",
@@ -99,11 +102,17 @@ export default function UndergraduatePage() {
             ],
             extra: (
               <p className="mt-6 text-center text-sm">
-                <span className="text-white/70">Full-paper template coming soon</span>
+                <a
+                  href={FULL_PAPER_TEMPLATE_HREF}
+                  download
+                  className="font-semibold text-[#e8b84a] underline-offset-2 hover:underline"
+                >
+                  Download full-paper template
+                </a>
                 <span className="mx-2 text-white/40">|</span>
-                <Link href="/register?level=undergraduate" className="font-semibold text-[#e8b84a] underline-offset-2 hover:underline">
+                {/* <Link href="/register?level=undergraduate" className="font-semibold text-[#e8b84a] underline-offset-2 hover:underline">
                   Submit full paper
-                </Link>
+                </Link> */}
               </p>
             ),
           },

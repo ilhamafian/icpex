@@ -135,9 +135,9 @@ export default function PostgraduatePage() {
                   Download full-paper template
                 </a>
                 <span className="mx-2 text-white/40">|</span>
-                <Link href="/register?level=postgraduate" className="font-semibold text-[#e8b84a] underline-offset-2 hover:underline">
+                {/* <Link href="/register?level=postgraduate" className="font-semibold text-[#e8b84a] underline-offset-2 hover:underline">
                   Submit full paper
-                </Link>
+                </Link> */}
               </p>
             ),
           },
