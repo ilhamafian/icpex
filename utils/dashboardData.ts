@@ -66,6 +66,7 @@ export type DashboardRow = {
   status: Registration["status"];
   created_at?: string;
   payment: {
+    id: string;
     status: Payment["status"];
     amount: number;
     currency: Currency;
@@ -214,6 +215,7 @@ export async function loadDashboardData(
       created_at: toIso(registration.created_at),
       payment: payment
         ? {
+            id: toIdString(payment._id),
             status: payment.status,
             amount: payment.amount,
             currency: payment.currency ?? "MYR",

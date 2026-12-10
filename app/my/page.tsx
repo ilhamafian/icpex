@@ -28,9 +28,13 @@ export default async function MySubmissionsPage() {
       : Promise.resolve([]),
   ]);
 
-  const registrationBySubmission = new Map(
-    registrations.map((registration) => [toIdString(registration.submission_id), registration])
-  );
+  const registrationsBySubmission = new Map<string, typeof registrations>();
+  for (const registration of registrations) {
+    const key = toIdString(registration.submission_id);
+    const list = registrationsBySubmission.get(key) ?? [];
+    list.push(registration);
+    registrationsBySubmission.set(key, list);
+  }
   const paymentBySubmission = new Map(
     payments.map((payment) => [toIdString(payment.submission_id), payment])
   );
@@ -60,7 +64,12 @@ export default async function MySubmissionsPage() {
         <ul className="flex flex-col gap-3">
           {submissions.map((submission) => {
             const id = toIdString(submission._id);
-            const registration = registrationBySubmission.get(id);
+            const submissionRegistrations = registrationsBySubmission.get(id) ?? [];
+            const registration = submissionRegistrations[0];
+            const registrationNumber = submissionRegistrations
+              .map((item) => item.registration_number)
+              .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+              .join(", ");
             const payment = paymentBySubmission.get(id);
             const status: PaymentStatus = payment?.status ?? "REVIEW";
             const paid = Boolean(submission.paid_at) || status === "PAID";
@@ -72,7 +81,7 @@ export default async function MySubmissionsPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold tracking-[0.14em] text-[#8a6410] uppercase">
-                      {submission.submission_number}
+                      {registrationNumber || "Registration"}
                     </p>
                     <p className="mt-1 font-semibold">
                       {registration?.project.title ?? "Project"}

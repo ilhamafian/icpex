@@ -22,18 +22,15 @@ import { requireSecretarySession } from "@/utils/portalAuth";
 import type { Currency } from "@/utils/registrationFee";
 import {
   deliveryWarning,
+  documentNumberFor,
   emailEach,
   ensurePaymentUrl,
-  invoiceNumberFor,
   loadSubmissionPaymentGroup,
   setSubmissionPaymentsStatus,
   submissionLetterDetails,
   submissionRecipients,
 } from "@/utils/submissionPayments";
-import {
-  ensureDocumentUploadUrl,
-  sendAfterPaymentDocumentEmails,
-} from "@/utils/documentUpload";
+import { ensureDocumentUploadUrl } from "@/utils/documentUpload";
 import { denyUnlessSubmission } from "@/utils/trackAccess";
 
 /**
@@ -126,10 +123,13 @@ export async function POST(
       await setSubmissionPaymentsStatus(id, "AWAITING");
 
       const payUrl = await ensurePaymentUrl(submission);
+      const registrationNumber = documentNumberFor(
+        registrations.map((registration) => registration.registration_number)
+      );
       const delivery = await emailEach(recipients, (to) =>
         sendUnderpaidEmail({
           to,
-          submissionNumber: submission.submission_number,
+          registrationNumber,
           participantName,
           balance: decision.amount,
           currency: decision.currency,
@@ -145,21 +145,16 @@ export async function POST(
       });
     }
 
-    const registrationNumbers = registrations.map(
-      (registration) => registration.registration_number
+    const documentNumber = documentNumberFor(
+      registrations.map((registration) => registration.registration_number)
     );
-    const invoiceNumber =
-      submission.invoice_number ??
-      (registrationNumbers.length === 1
-        ? registrationNumbers[0]
-        : invoiceNumberFor(submission.submission_number));
     await submissionModel.update(
       id,
       {
         balance_due: null,
         payment_adjustments: adjustments,
         paid_at: now,
-        invoice_number: invoiceNumber,
+        invoice_number: documentNumber,
       },
       submissionSettlementSchema
     );
@@ -175,10 +170,10 @@ export async function POST(
 
     let warning: string | undefined;
     try {
-      const invoicePdf = await createInvoicePdf({
+      const receiptPdf = await createInvoicePdf({
+        kind: "receipt",
         competitionName: copy.name,
-        invoiceNumber,
-        submissionNumber: submission.submission_number,
+        invoiceNumber: documentNumber,
         issuedAt: now,
         institution: submission.institution,
         participants: registrations.map(
@@ -221,12 +216,11 @@ export async function POST(
       const delivery = await emailEach(recipients, (to) =>
         sendPaymentReceivedEmail({
           to,
-          submissionNumber: submission.submission_number,
           participantName,
-          invoiceNumber,
+          invoiceNumber: documentNumber,
           amount: submission.amount,
           currency,
-          invoicePdf,
+          receiptPdf,
           educationLevel,
           copy,
           overpaid,
@@ -237,29 +231,13 @@ export async function POST(
       );
       warning = deliveryWarning(delivery);
     } catch (invoiceError) {
-      console.error("Invoice generation failed:", invoiceError);
-      warning = "Marked as paid, but the invoice email could not be created.";
+      console.error("Receipt generation failed:", invoiceError);
+      warning = "Marked as paid, but the receipt email could not be created.";
     }
 
-    let documentWarning: string | undefined;
-    try {
-      const documents = await sendAfterPaymentDocumentEmails(id);
-      if (documents.total > 0 && documents.sent === 0) {
-        documentWarning =
-          "Marked as paid, but the document upload email could not be sent.";
-      } else if (documents.failed > 0) {
-        documentWarning = `Document upload link sent to ${documents.sent} of ${documents.total} participants.`;
-      }
-    } catch (documentError) {
-      console.error("Document upload email failed:", documentError);
-      documentWarning =
-        "Marked as paid, but the document upload email could not be sent.";
-    }
-
-    const combined = [warning, documentWarning].filter(Boolean).join(" ");
     return createResponse({
       group: await loadSubmissionPaymentGroup(id),
-      warning: combined || undefined,
+      warning,
     });
   } catch (error) {
     return handleError(error);

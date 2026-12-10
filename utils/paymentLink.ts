@@ -8,9 +8,11 @@ import { SubmissionModel } from "@/models/Submission";
 import { toIdString } from "@/schemas/objectId";
 import type { PaymentStatus } from "@/schemas/paymentSchema";
 import type { Currency } from "@/utils/registrationFee";
+import { documentNumberFor } from "@/utils/submissionPayments";
 
 export type PaymentLinkView = {
-  submissionNumber: string;
+  /** Registration ID, or several registration IDs joined. */
+  registrationNumber: string;
   institutionName: string;
   currency: Currency;
   total: number;
@@ -54,7 +56,9 @@ export async function loadPaymentLink(
   );
 
   return {
-    submissionNumber: submission.submission_number,
+    registrationNumber: documentNumberFor(
+      registrations.map((registration) => registration.registration_number)
+    ),
     institutionName: submission.institution.name,
     currency: submission.currency ?? "MYR",
     total: submission.amount,

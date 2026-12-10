@@ -8,7 +8,6 @@ import {
   IconChevronsLeft,
   IconChevronsRight,
   IconCircleCheckFilled,
-  IconExternalLink,
   IconLayoutColumns,
   IconLoader,
   IconSearch,
@@ -29,6 +28,7 @@ import {
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
 import { useIsMobile } from "@/hooks/use-mobile"
+import { ReceiptPreviewButton } from "@/components/ReceiptPreviewDialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -634,16 +634,10 @@ function TableCellViewer({ item }: { item: DashboardRow }) {
                   </span>
                 </div>
                 {item.payment.receipt_url ? (
-                  <Button size="sm" variant="outline" asChild>
-                    <a
-                      href={item.payment.receipt_url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <IconExternalLink />
-                      Receipt
-                    </a>
-                  </Button>
+                  <ReceiptPreviewButton
+                    paymentId={item.payment.id}
+                    registrationNumber={item.registration_number}
+                  />
                 ) : null}
               </div>
             ) : (

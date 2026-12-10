@@ -7,9 +7,9 @@ import { FilePicker } from "@/components/FilePicker";
 import {
   Field,
   FieldError,
-  inputClassName,
   mutedTextClassName,
-} from "@/components/registrationFormUi";
+  paperInputClassName,
+} from "@/components/marketing/registrationFormUi";
 import {
   acceptAttrForFormats,
   formatLabels,
@@ -146,9 +146,8 @@ export function DocumentUploadForm({
 
   if (done) {
     return (
-      <p className={`mt-8 ${mutedTextClassName}`}>
-        Submission received. To correct or replace a file, contact the
-        secretariat.
+      <p className={mutedTextClassName}>
+        Thank you for your submission. Your documents have been received.
       </p>
     );
   }
@@ -158,7 +157,7 @@ export function DocumentUploadForm({
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
-      className="mt-8 flex flex-col gap-6 border-t border-black/10 pt-6 dark:border-white/10"
+      className="flex flex-col gap-6"
     >
       {requirements.map((requirement) => {
         const label = requirement.required
@@ -183,7 +182,7 @@ export function DocumentUploadForm({
                   }))
                 }
                 placeholder="https://youtube.com/… or https://drive.google.com/…"
-                className={inputClassName}
+                className={paperInputClassName}
                 disabled={submitting}
               />
               <p className={mutedTextClassName}>
@@ -205,6 +204,7 @@ export function DocumentUploadForm({
               accept={acceptAttrForFormats(requirement.acceptedFormats)}
               disabled={submitting}
               uploading={Boolean(file?.uploading)}
+              variant="paper"
               fileName={file?.fileUrl || file?.uploading ? file.fileName : ""}
               onFile={(chosen) => void handleFile(requirement.requirementId, chosen)}
             />
@@ -219,7 +219,7 @@ export function DocumentUploadForm({
       <button
         type="submit"
         disabled={uploading || submitting}
-        className="h-11 rounded-full bg-foreground px-6 text-sm font-medium text-background transition-colors hover:bg-[#383838] disabled:opacity-60 dark:hover:bg-[#ccc]"
+        className="h-11 self-start rounded-full bg-[#d6a11e] px-6 text-sm font-bold text-[#1a1408] transition-colors hover:bg-[#e2b43a] disabled:opacity-60"
       >
         {submitting ? "Submitting…" : "Submit documents"}
       </button>

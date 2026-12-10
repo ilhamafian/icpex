@@ -6,6 +6,7 @@ import {
   sendNoPaymentDueEmail,
   sendPaymentRequestEmail,
 } from "@/lib/email";
+import { createInvoicePdf } from "@/lib/invoicePdf";
 import { CompetitionModel } from "@/models/Competition";
 import { RegistrationModel } from "@/models/Registration";
 import { PaymentModel } from "@/models/Payment";
@@ -18,6 +19,7 @@ import type { Currency } from "@/utils/registrationFee";
 import {
   applySubmissionFees,
   deliveryWarning,
+  documentNumberFor,
   emailEach,
   ensurePaymentUrl,
   loadSubmissionPaymentGroup,
@@ -114,7 +116,7 @@ export async function POST(
       const delivery = await emailEach(recipients, (to) =>
         sendNoPaymentDueEmail({
           to,
-          submissionNumber: submission.submission_number,
+          registrationNumber: letter.registrationNumber,
           participantName: letter.participantName,
           educationLevel,
           copy,
@@ -176,17 +178,45 @@ export async function POST(
         payment.amount,
       ])
     );
-    const projects = registrations
-      .slice()
-      .sort((a, b) =>
-        a.registration_number.localeCompare(b.registration_number, undefined, {
-          numeric: true,
-        })
-      )
-      .map((registration) => ({
-        title: registration.project.title,
-        amount: amountByRegistration.get(toIdString(registration._id)) ?? 0,
-      }));
+    const orderedRegistrations = registrations.slice().sort((a, b) =>
+      a.registration_number.localeCompare(b.registration_number, undefined, {
+        numeric: true,
+      })
+    );
+    const projects = orderedRegistrations.map((registration) => ({
+      title: registration.project.title,
+      amount: amountByRegistration.get(toIdString(registration._id)) ?? 0,
+    }));
+    const documentNumber = documentNumberFor(
+      orderedRegistrations.map((registration) => registration.registration_number)
+    );
+
+    let invoicePdf: Buffer | undefined;
+    if (educationLevel === "UNDERGRADUATE") {
+      try {
+        invoicePdf = await createInvoicePdf({
+          kind: "invoice",
+          competitionName: copy.name,
+          invoiceNumber: documentNumber,
+          issuedAt: new Date(),
+          institution: submission.institution,
+          participants: orderedRegistrations.map(
+            (registration) =>
+              `${registration.participant.name} <${registration.participant.email}>`
+          ),
+          currency,
+          items: orderedRegistrations.map((registration) => ({
+            registrationNumber: registration.registration_number,
+            title: registration.project.title,
+            amount: amountByRegistration.get(toIdString(registration._id)) ?? 0,
+          })),
+          total: submission.amount,
+        });
+      } catch (invoiceError) {
+        console.error("Invoice generation failed:", invoiceError);
+        return createResponse({ error: "Could not create the invoice." }, 502);
+      }
+    }
 
     const delivery = await emailEach(recipients, (to) =>
       sendPaymentRequestEmail({
@@ -199,6 +229,8 @@ export async function POST(
         letter,
         educationLevel,
         copy,
+        invoicePdf,
+        invoiceNumber: invoicePdf ? documentNumber : undefined,
       })
     );
 
@@ -212,7 +244,10 @@ export async function POST(
     await setSubmissionPaymentsStatus(id, "AWAITING");
     await submissionModel.update(
       id,
-      { payment_requested_at: submission.payment_requested_at ?? new Date() },
+      {
+        payment_requested_at: submission.payment_requested_at ?? new Date(),
+        invoice_number: documentNumber,
+      },
       submissionPaymentLinkSchema
     );
 

@@ -138,6 +138,7 @@ export const submissionPaymentLinkSchema = z.object({
   payment_token: z.string().min(1).optional(),
   payment_token_hash: z.string().min(1).optional(),
   payment_requested_at: z.coerce.date().optional(),
+  invoice_number: z.string().min(1).optional(),
 });
 
 /** Fields written when the secretary verifies, adjusts, or reminds about a payment. */

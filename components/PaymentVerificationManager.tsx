@@ -13,7 +13,6 @@ import {
   IconDeviceFloppy,
   IconDotsVertical,
   IconMail,
-  IconReceipt,
   IconSearch,
   IconSortAscending,
   IconSortDescending,
@@ -49,6 +48,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DocumentReplaceDialog } from "@/components/DocumentReplaceDialog";
+import { ReceiptPreviewButton } from "@/components/ReceiptPreviewDialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -90,7 +90,7 @@ type RegistrationStatus = Registration["status"];
 type AdjustmentType = "UNDERPAID" | "OVERPAID";
 type AdjustmentDraft = {
   groupId: string;
-  submissionNumber: string;
+  registrationNumber: string;
   type: AdjustmentType;
   amount: string;
   currency: Currency;
@@ -129,6 +129,11 @@ const features = tableFeatures({
 });
 
 const columnHelper = createColumnHelper<typeof features, PaymentRow>();
+
+function shownPaymentTab(paymentTab: PaymentTab, hideReviewTab: boolean): PaymentTab {
+  if (hideReviewTab && paymentTab === "REVIEW") return "AWAITING";
+  return paymentTab;
+}
 
 function groupTab(group: SubmissionPaymentGroup): PaymentTab {
   const statuses = group.projects.map(
@@ -383,7 +388,10 @@ export function PaymentVerificationManager({
   const [educationLevel, setEducationLevel] = useState<EducationLevel>(
     lockedEducationLevel ?? "UNDERGRADUATE"
   );
-  const [tab, setTab] = useState<PaymentTab>("REVIEW");
+  const hideReviewTab = lockedEducationLevel === "UNDERGRADUATE";
+  const [tab, setTab] = useState<PaymentTab>(
+    hideReviewTab ? "AWAITING" : "REVIEW"
+  );
   const [query, setQuery] = useState("");
   const [grouping, setGrouping] = useState<GroupingState>([]);
   const [expanded, setExpanded] = useState<ExpandedState>(true);
@@ -427,6 +435,10 @@ export function PaymentVerificationManager({
     [allRows, educationLevel]
   );
 
+  const paymentTabs = (Object.keys(TAB_LABELS) as PaymentTab[]).filter(
+    (key) => !(hideReviewTab && key === "REVIEW")
+  );
+
   const paymentCounts = useMemo(() => {
     const counts: Record<PaymentTab, number> = {
       REVIEW: 0,
@@ -435,14 +447,16 @@ export function PaymentVerificationManager({
       PAID: 0,
       FAILED: 0,
     };
-    for (const row of eduRows) counts[row.paymentTab] += 1;
+    for (const row of eduRows) {
+      counts[shownPaymentTab(row.paymentTab, hideReviewTab)] += 1;
+    }
     return counts;
-  }, [eduRows]);
+  }, [eduRows, hideReviewTab]);
 
   const filteredRows = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return eduRows.filter((row) => {
-      if (row.paymentTab !== tab) return false;
+      if (shownPaymentTab(row.paymentTab, hideReviewTab) !== tab) return false;
       if (!needle) return true;
       return [
         row.registration.registration_number,
@@ -451,10 +465,9 @@ export function PaymentVerificationManager({
         row.registration.participant.email,
         row.institution,
         row.category_name,
-        row.group.submission?.submission_number ?? "",
       ].some((value) => value.toLowerCase().includes(needle));
     });
-  }, [eduRows, tab, query]);
+  }, [eduRows, tab, query, hideReviewTab]);
 
   function replaceGroup(next: SubmissionPaymentGroup) {
     setGroups((prev) => prev.map((group) => (group.id === next.id ? next : group)));
@@ -895,13 +908,19 @@ export function PaymentVerificationManager({
             const { group } = item;
             const currency =
               group.submission?.currency ?? item.payment?.currency ?? "MYR";
-            const canEdit = Boolean(group.submission) && tab === "REVIEW";
+            const reviewGroup = groupTab(group) === "REVIEW";
+            const canEdit =
+              Boolean(group.submission) &&
+              (tab === "REVIEW" ||
+                (hideReviewTab && tab === "AWAITING" && reviewGroup));
             const amount =
               drafts[item.registration._id] ??
               String(item.payment?.amount ?? item.registration.fee ?? 0);
             const busy = busyId === group.id;
             const paymentStatus = item.payment?.status;
-            const showStatus = paymentStatus && paymentStatus !== tab;
+            const showStatus = paymentStatus
+              ? shownPaymentTab(paymentStatus, hideReviewTab) !== tab
+              : false;
             const requestedAt = group.submission?.payment_requested_at;
             const savedFee = chargedAmount(item);
             const feeLabel =
@@ -939,7 +958,7 @@ export function PaymentVerificationManager({
                 )}
                 {showStatus || requestedAt ? (
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    {showStatus ? (
+                    {showStatus && paymentStatus ? (
                       <Badge variant={paymentStatusVariant(paymentStatus)}>
                         {PAYMENT_STATUS_LABELS[paymentStatus]}
                       </Badge>
@@ -961,11 +980,16 @@ export function PaymentVerificationManager({
             const item = row.original;
             const { group } = item;
             const busy = busyId === group.id;
-            const canEdit = Boolean(group.submission) && tab === "REVIEW";
+            const reviewGroup = groupTab(group) === "REVIEW";
+            const canEdit =
+              Boolean(group.submission) &&
+              (tab === "REVIEW" ||
+                (hideReviewTab && tab === "AWAITING" && reviewGroup));
             const draftTotal = groupDraftTotal(group, drafts);
-            const receiptUrl = group.projects.find(
+            const receiptPayment = group.projects.find(
               (project) => project.payment?.receipt_url
-            )?.payment?.receipt_url;
+            )?.payment;
+            const receiptUrl = receiptPayment?.receipt_url;
             const documentUpload = group.projects.find(
               (project) => project.registration._id === item.registration._id
             )?.documentUpload;
@@ -973,8 +997,10 @@ export function PaymentVerificationManager({
             const openAdjustment = (type: AdjustmentType) =>
               setAdjustment({
                 groupId: group.id,
-                submissionNumber:
-                  group.submission?.submission_number ?? "this submission",
+                registrationNumber:
+                  group.projects
+                    .map((project) => project.registration.registration_number)
+                    .join(", ") || "this registration",
                 type,
                 amount: "",
                 currency: group.submission?.currency ?? "MYR",
@@ -1012,18 +1038,11 @@ export function PaymentVerificationManager({
 
             return (
               <div className="flex items-center justify-end gap-1.5">
-                {receiptUrl && tab !== "REVIEW" ? (
-                  <Button size="icon-sm" variant="outline" asChild>
-                    <a
-                      href={receiptUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      title="View receipt"
-                      aria-label={`View receipt for ${item.registration.registration_number}`}
-                    >
-                      <IconReceipt />
-                    </a>
-                  </Button>
+                {receiptPayment && tab !== "REVIEW" ? (
+                  <ReceiptPreviewButton
+                    paymentId={receiptPayment._id}
+                    registrationNumber={item.registration.registration_number}
+                  />
                 ) : null}
                 {canEdit ? (
                   <>
@@ -1053,7 +1072,9 @@ export function PaymentVerificationManager({
                     </RowActionsMenu>
                   </>
                 ) : null}
-                {tab === "AWAITING" && group.submission ? (
+                {tab === "AWAITING" &&
+                groupTab(group) === "AWAITING" &&
+                group.submission ? (
                   <>
                     <Button
                       size="sm"
@@ -1201,7 +1222,7 @@ export function PaymentVerificationManager({
       ]),
     // Handlers close over latest drafts/busy/tab; recreate columns when they change.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional deps for interactive cells
-    [tab, drafts, busyId]
+    [tab, drafts, busyId, hideReviewTab]
   );
 
   const table = useTable({
@@ -1271,8 +1292,12 @@ export function PaymentVerificationManager({
               }}
               className="gap-4"
             >
-              <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-5">
-                {(Object.keys(TAB_LABELS) as PaymentTab[]).map((key) => (
+              <TabsList
+                className={`grid h-auto w-full grid-cols-2 gap-1 ${
+                  paymentTabs.length > 4 ? "sm:grid-cols-5" : "sm:grid-cols-4"
+                }`}
+              >
+                {paymentTabs.map((key) => (
                   <TabsTrigger
                     key={key}
                     value={key}
@@ -1283,7 +1308,7 @@ export function PaymentVerificationManager({
                 ))}
               </TabsList>
 
-              {(Object.keys(TAB_LABELS) as PaymentTab[]).map((key) => (
+              {paymentTabs.map((key) => (
                 <TabsContent key={key} value={key} className="mt-0">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -1409,8 +1434,8 @@ export function PaymentVerificationManager({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {adjustment?.type === "OVERPAID"
-                ? `Enter how much extra was transferred for ${adjustment.submissionNumber}. The submission is marked paid, and the participants are emailed an invoice plus a note that the difference will be refunded.`
-                : `Enter the shortfall for ${adjustment?.submissionNumber ?? "this submission"}. The participants are emailed that amount and a link to pay the balance.`}
+                ? `Enter how much extra was transferred for ${adjustment.registrationNumber}. The registration is marked paid, and the participants are emailed a receipt plus a note that the difference will be refunded.`
+                : `Enter the shortfall for ${adjustment?.registrationNumber ?? "this registration"}. The participants are emailed that amount and a link to pay the balance.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="grid grid-cols-[1fr_7rem] gap-3">

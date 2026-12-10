@@ -244,6 +244,7 @@ export async function submitAfterPaymentDocuments(
 
   const copy = await emailCopyFor(competition);
   try {
+    const viewUrl = await ensureDocumentUploadUrl(registration);
     await sendDocumentSubmissionReceivedEmail({
       to: registration.participant.email.trim().toLowerCase(),
       participantName: registration.participant.name,
@@ -256,6 +257,7 @@ export async function submitAfterPaymentDocuments(
         document.requirement_id ? [document.requirement_id] : []
       ),
       receivedAt,
+      viewUrl,
       copy,
     });
   } catch (error) {

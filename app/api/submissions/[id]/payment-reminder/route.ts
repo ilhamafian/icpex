@@ -83,7 +83,6 @@ export async function POST(
     const delivery = await emailEach(recipients, (to) =>
       sendPaymentReminderEmail({
         to,
-        submissionNumber: submission.submission_number,
         amount: submission.balance_due ?? submission.amount,
         currency: isBalance
           ? (submission.balance_currency ?? submission.currency ?? "MYR")

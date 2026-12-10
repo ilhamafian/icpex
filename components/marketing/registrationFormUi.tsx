@@ -16,10 +16,12 @@ export const textareaClassName =
 export const linkButtonClassName =
   "text-sm font-semibold text-[#8a6410] underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-[#8aa0b5] disabled:no-underline";
 
-export const mutedTextClassName = "text-sm leading-relaxed text-[#5c6e82]";
+import {
+  mutedTextClassName,
+  paperCardClassName,
+} from "@/components/marketing/paperStyles";
 
-export const paperCardClassName =
-  "rounded-3xl border border-[#d5e1ec] bg-white shadow-[0_1px_2px_rgb(16_36_60/0.04)]";
+export { mutedTextClassName, paperCardClassName };
 
 export function FieldError({ message }: { message?: string }) {
   if (!message) return null;

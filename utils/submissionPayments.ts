@@ -269,8 +269,13 @@ export function deliveryWarning(delivery: { sent: number; total: number; failed:
     : `Sent to ${delivery.sent} of ${delivery.total} participants.`;
 }
 
-export function invoiceNumberFor(submissionNumber: string) {
-  return `INV-${submissionNumber.replace(/^SUB-/, "")}`;
+/** Registration ID shown on invoices and receipts. Several projects are joined. */
+export function documentNumberFor(registrationNumbers: string[]) {
+  return [
+    ...new Set(registrationNumbers.map((value) => value.trim()).filter(Boolean)),
+  ]
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    .join(", ");
 }
 
 export async function applySubmissionFees(

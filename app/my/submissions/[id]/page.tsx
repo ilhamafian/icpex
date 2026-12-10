@@ -47,7 +47,10 @@ export default async function EditSubmissionPage({
   return (
     <div className="px-4 lg:px-6">
       <p className="text-xs font-semibold tracking-[0.16em] text-[#8a6410] uppercase">
-        {submission.submission_number}
+        {registrations
+          .map((item) => item.registration_number)
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+          .join(", ")}
       </p>
       <h2 className="mt-2 text-3xl font-bold tracking-tight">
         {registration.project.title}

@@ -26,6 +26,7 @@ import {
   type UserRole,
 } from "@/schemas/userRole";
 import { readBankDetails } from "@/lib/bankDetails";
+import { pdfFileName } from "@/lib/invoicePdf";
 import { getCurrentCompetition } from "@/utils/currentCompetition";
 import { formatMoney, type Currency } from "@/utils/registrationFee";
 
@@ -1280,6 +1281,9 @@ export async function sendPaymentRequestEmail(options: {
   letter: PaymentLetter;
   educationLevel: EducationLevel;
   copy: CompetitionEmailCopy;
+  /** Undergraduate Letter of Acceptance attaches the invoice. */
+  invoicePdf?: Buffer;
+  invoiceNumber?: string;
 }) {
   const { copy } = options;
   if (options.educationLevel === "POSTGRADUATE") {
@@ -1343,26 +1347,33 @@ export async function sendPaymentRequestEmail(options: {
     ["Registration ID", options.letter.registrationNumber],
     ["Project Title", title],
     ["Category", options.letter.categoryLabel],
-    ["Amount due", total],
+    ["Fee", total],
   ]);
-  const opening = `On behalf of the ${copy.name} committee, thank you for your registration in the ${copy.formalName} (${copy.name}).`;
-  const paymentNote = `${pgPayBy(copy)} After payment, open the link below to upload your proof of payment.`;
-  const judging = "Entries without confirmed payment will not proceed to judging.";
+  const opening = `On behalf of the ${copy.name} committee, thank you for your registration in the ${copy.formalName} (${copy.name}). Please find your registration details and payment instructions below.`;
+  const paymentNote = pgPayBy(copy);
   const close = `Thank you, and we look forward to welcoming you to ${copy.name}!`;
+  const invoice =
+    options.invoicePdf && options.invoiceNumber
+      ? [
+          {
+            filename: pdfFileName("invoice", options.invoiceNumber),
+            content: options.invoicePdf,
+            contentType: "application/pdf",
+          },
+        ]
+      : undefined;
   await sendMail({
     to: options.to,
     educationLevel: "UNDERGRADUATE",
-    subject: `${copy.name}: Registration Fee Payment (${options.letter.registrationNumber})`,
+    subject: `${copy.name}: Letter of Acceptance (Undergraduate)`,
     html: joinHtml([
       PG_INTRO_HTML,
       PG_PARTICIPANTS.html,
       `<p>${escapeHtml(opening)}</p>`,
       details.html,
-      `<ul>${PG_FEE_LINES.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`,
       instructions.html,
       `<p>${escapeHtml(paymentNote)}</p>`,
       link.html,
-      `<p>${escapeHtml(judging)}</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
       `<p>${escapeHtml(close)}</p>`,
       pgSignOffHtml(copy),
@@ -1372,21 +1383,20 @@ export async function sendPaymentRequestEmail(options: {
       PG_PARTICIPANTS.text,
       opening,
       details.text,
-      PG_FEE_LINES.join("\n"),
       instructions.text,
       paymentNote,
       link.text,
-      judging,
       contact,
       close,
       pgSignOffText(copy),
     ]),
+    attachments: invoice,
   });
 }
 
 export async function sendNoPaymentDueEmail(options: {
   to: string;
-  submissionNumber: string;
+  registrationNumber: string;
   participantName: string;
   educationLevel: EducationLevel;
   copy: CompetitionEmailCopy;
@@ -1395,12 +1405,12 @@ export async function sendNoPaymentDueEmail(options: {
   const postgrad = options.educationLevel === "POSTGRADUATE";
   const greet = greeting(options.participantName);
   const contact = postgrad ? pgContactSentence() : ugContactSentence();
-  const body = `Your registration ${options.submissionNumber} has been reviewed. No payment is due.`;
+  const body = `Your registration ${options.registrationNumber} has been reviewed. No payment is due.`;
 
   await sendMail({
     to: options.to,
     educationLevel: options.educationLevel,
-    subject: `${copy.name}: No Payment Due (${options.submissionNumber})`,
+    subject: `${copy.name}: No Payment Due (${options.registrationNumber})`,
     html: joinHtml([
       greet.html,
       PG_INTRO_HTML,
@@ -1420,12 +1430,11 @@ export async function sendNoPaymentDueEmail(options: {
 
 export async function sendPaymentReceivedEmail(options: {
   to: string;
-  submissionNumber: string;
   participantName: string;
   invoiceNumber: string;
   amount: number;
   currency: Currency;
-  invoicePdf: Buffer;
+  receiptPdf: Buffer;
   educationLevel: EducationLevel;
   copy: CompetitionEmailCopy;
   /** Extra amount the participant transferred, refunded outside the app. */
@@ -1437,19 +1446,18 @@ export async function sendPaymentReceivedEmail(options: {
   const { copy } = options;
   const total = formatMoney(options.amount, options.currency);
   const attachment = {
-    filename: `${options.invoiceNumber}.pdf`,
-    content: options.invoicePdf,
+    filename: pdfFileName("receipt", options.invoiceNumber),
+    content: options.receiptPdf,
     contentType: "application/pdf",
   };
   if (options.educationLevel === "POSTGRADUATE") {
     const contact = pgContactSentence();
     const links = options.documentLinks ?? [];
     const details = detailList([
-      ["Registration ID", options.registrationNumber || options.submissionNumber],
+      ["Registration ID", options.registrationNumber ?? ""],
       ["Research Title", options.projectTitle ?? ""],
       ["Receipt No.", options.invoiceNumber],
       ["Amount paid", total],
-      ...links.map((link): [string, string] => [link.label, link.url]),
     ]);
     const opening = "Thank you for your payment. Attached herewith is your official receipt.";
     const deadline = copy.paymentDeadline
@@ -1468,6 +1476,7 @@ export async function sendPaymentReceivedEmail(options: {
           `<li>${escapeHtml(link.label)}: <a href="${escapeHtml(link.url)}">${escapeHtml(link.url)}</a></li>`
       )
       .join("");
+    const linkText = links.map((link) => `${link.label}:\n${link.url}`).join("\n\n");
     await sendMail({
       to: options.to,
       educationLevel: "POSTGRADUATE",
@@ -1490,6 +1499,7 @@ export async function sendPaymentReceivedEmail(options: {
         PG_PARTICIPANTS.text,
         opening,
         details.text,
+        linkText,
         refund,
         deadline,
         live,
@@ -1504,11 +1514,10 @@ export async function sendPaymentReceivedEmail(options: {
   const contact = ugContactSentence();
   const links = options.documentLinks ?? [];
   const details = detailList([
-    ["Registration ID", options.registrationNumber || options.submissionNumber],
+    ["Registration ID", options.registrationNumber ?? ""],
     ["Project Title", options.projectTitle ?? ""],
     ["Receipt No.", options.invoiceNumber],
     ["Amount paid", total],
-    ...links.map((link): [string, string] => [link.label, link.url]),
   ]);
   const opening = "Thank you for your payment. Attached herewith is your official receipt.";
   const deadline = copy.paymentDeadline
@@ -1524,6 +1533,7 @@ export async function sendPaymentReceivedEmail(options: {
         `<li>${escapeHtml(link.label)}: <a href="${escapeHtml(link.url)}">${escapeHtml(link.url)}</a></li>`
     )
     .join("");
+  const linkText = links.map((link) => `${link.label}:\n${link.url}`).join("\n\n");
   await sendMail({
     to: options.to,
     educationLevel: "UNDERGRADUATE",
@@ -1545,6 +1555,7 @@ export async function sendPaymentReceivedEmail(options: {
       PG_PARTICIPANTS.text,
       opening,
       details.text,
+      linkText,
       refund,
       deadline,
       contact,
@@ -1557,7 +1568,7 @@ export async function sendPaymentReceivedEmail(options: {
 
 export async function sendUnderpaidEmail(options: {
   to: string;
-  submissionNumber: string;
+  registrationNumber: string;
   participantName: string;
   balance: number;
   currency: Currency;
@@ -1567,18 +1578,18 @@ export async function sendUnderpaidEmail(options: {
 }) {
   const { copy } = options;
   const balance = formatMoney(options.balance, options.currency);
-  const instructions = paymentInstructions(copy.name, options.submissionNumber);
+  const instructions = paymentInstructions(copy.name, options.registrationNumber);
   if (options.educationLevel === "POSTGRADUATE") {
     const contact = pgContactSentence();
     const link = uploadLink(options.payUrl, "Upload your proof of payment");
     const byDeadline = copy.paymentDeadline ? ` by ${copy.paymentDeadline}` : "";
-    const body = `We checked your transfer for registration ${options.submissionNumber}. It was ${balance} short of the amount due. Please transfer the remaining balance of ${balance}${byDeadline}, using ${options.submissionNumber} as the payment reference, then upload the new receipt.`;
+    const body = `We checked your transfer for registration ${options.registrationNumber}. It was ${balance} short of the amount due. Please transfer the remaining balance of ${balance}${byDeadline}, using ${options.registrationNumber} as the payment reference, then upload the new receipt.`;
     const judging =
       "Entries without confirmed payment will not proceed to the live presentation and judging.";
     await sendMail({
       to: options.to,
       educationLevel: "POSTGRADUATE",
-      subject: `${copy.name}: Registration Fee Balance Due (${options.submissionNumber})`,
+      subject: `${copy.name}: Registration Fee Balance Due (${options.registrationNumber})`,
       html: joinHtml([
         PG_INTRO_HTML,
         PG_PARTICIPANTS.html,
@@ -1607,12 +1618,12 @@ export async function sendUnderpaidEmail(options: {
   const contact = ugContactSentence();
   const link = uploadLink(options.payUrl, "Upload your proof of payment");
   const byDeadline = copy.paymentDeadline ? ` by ${copy.paymentDeadline}` : "";
-  const body = `We checked your transfer for registration ${options.submissionNumber}. It was ${balance} short of the amount due. Please transfer the remaining balance of ${balance}${byDeadline}, using ${options.submissionNumber} as the payment reference, then upload the new receipt.`;
+  const body = `We checked your transfer for registration ${options.registrationNumber}. It was ${balance} short of the amount due. Please transfer the remaining balance of ${balance}${byDeadline}, using ${options.registrationNumber} as the payment reference, then upload the new receipt.`;
   const judging = "Entries without confirmed payment will not proceed to judging.";
   await sendMail({
     to: options.to,
     educationLevel: "UNDERGRADUATE",
-    subject: `${copy.name}: Registration Fee Balance Due (${options.submissionNumber})`,
+    subject: `${copy.name}: Registration Fee Balance Due (${options.registrationNumber})`,
     html: joinHtml([
       PG_INTRO_HTML,
       PG_PARTICIPANTS.html,
@@ -1903,7 +1914,6 @@ export async function sendCampusInvitationEmail(options: {
 
 export async function sendPaymentReminderEmail(options: {
   to: string;
-  submissionNumber: string;
   amount: number;
   currency: Currency;
   payUrl: string;
@@ -2480,6 +2490,8 @@ export async function sendDocumentSubmissionReceivedEmail(options: {
   /** Requirement ids that were included in this submission. */
   receivedIds: string[];
   receivedAt: Date;
+  /** Page where the participant can see what they submitted. */
+  viewUrl: string;
   copy: CompetitionEmailCopy;
 }) {
   const { copy } = options;
@@ -2507,6 +2519,7 @@ export async function sendDocumentSubmissionReceivedEmail(options: {
     ]);
     const opening =
       "Thank you. We are pleased to confirm that we have received your submission.";
+    const view = uploadLink(options.viewUrl, "View your submission");
     const live = pgLivePresentationWhen(copy);
     const close = "Thank you, and all the best!";
     await sendMail({
@@ -2518,6 +2531,7 @@ export async function sendDocumentSubmissionReceivedEmail(options: {
         PG_PARTICIPANTS.html,
         `<p>${escapeHtml(opening)}</p>`,
         details.html,
+        view.html,
         `<p>${escapeHtml(live)}</p>`,
         contact ? `<p>${escapeHtml(contact)}</p>` : "",
         `<p>${escapeHtml(close)}</p>`,
@@ -2529,6 +2543,7 @@ export async function sendDocumentSubmissionReceivedEmail(options: {
         opening,
         details.text,
         items.join("\n"),
+        view.text,
         live,
         contact,
         close,
@@ -2548,6 +2563,7 @@ export async function sendDocumentSubmissionReceivedEmail(options: {
     return `${requirement.name.trim()}: ${status}`;
   });
   const opening = "Thank you. We have received your submission.";
+  const view = uploadLink(options.viewUrl, "View your submission");
   const judging = ugJudgingWhen(copy);
   const close = "Thank you, and all the best!";
   await sendMail({
@@ -2560,6 +2576,7 @@ export async function sendDocumentSubmissionReceivedEmail(options: {
       `<p>${escapeHtml(opening)}</p>`,
       details.html,
       `<p>${escapeHtml(items.join("\n")).replace(/\n/g, "<br>")}</p>`,
+      view.html,
       `<p>${escapeHtml(judging)}</p>`,
       contact ? `<p>${escapeHtml(contact)}</p>` : "",
       `<p>${escapeHtml(close)}</p>`,
@@ -2571,6 +2588,7 @@ export async function sendDocumentSubmissionReceivedEmail(options: {
       opening,
       details.text,
       items.join("\n"),
+      view.text,
       judging,
       contact,
       close,

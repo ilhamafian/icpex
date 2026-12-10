@@ -4,7 +4,10 @@ import { useState } from "react";
 import { upload } from "@vercel/blob/client";
 
 import { FilePicker } from "@/components/FilePicker";
-import { Field, FieldError, mutedTextClassName } from "@/components/registrationFormUi";
+import {
+  FieldError,
+  mutedTextClassName,
+} from "@/components/marketing/registrationFormUi";
 
 const RECEIPT_ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
 
@@ -83,28 +86,32 @@ export function PaymentReceiptForm({
   if (done) {
     return (
       <p className={mutedTextClassName}>
-        Receipt received. The secretariat will confirm the transfer.
+        Receipt received. Thank you for your payment.
       </p>
     );
   }
 
   return (
     <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
-      <Field id="receipt" label={replacing ? "Replace receipt" : "Transfer receipt"}>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="receipt" className="sr-only">
+          {replacing ? "Replace receipt" : "Transfer receipt"}
+        </label>
         <FilePicker
           id="receipt"
           accept={RECEIPT_ACCEPT}
           disabled={submitting}
           uploading={uploading}
+          variant="paper"
           fileName={receiptUrl || uploading ? fileName : ""}
           onFile={(file) => void handleFile(file)}
         />
-      </Field>
+      </div>
       <FieldError message={error} />
       <button
         type="submit"
         disabled={uploading || submitting || !receiptUrl}
-        className="h-11 rounded-full bg-foreground px-6 text-sm font-medium text-background transition-colors hover:bg-[#383838] disabled:opacity-60 dark:hover:bg-[#ccc]"
+        className="h-11 rounded-full bg-[#d6a11e] px-6 text-sm font-bold text-[#1a1408] transition-colors hover:bg-[#e2b43a] disabled:opacity-60"
       >
         {submitting ? "Submitting…" : replacing ? "Replace receipt" : "Submit receipt"}
       </button>

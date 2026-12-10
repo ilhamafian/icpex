@@ -1,7 +1,11 @@
+import { IconArrowLeft } from "@tabler/icons-react";
 import Link from "next/link";
 
 import { DocumentUploadForm } from "@/components/DocumentUploadForm";
-import { mutedTextClassName } from "@/components/registrationFormUi";
+import {
+  mutedTextClassName,
+  paperCardClassName,
+} from "@/components/marketing/paperStyles";
 import { loadDocumentUploadPage } from "@/utils/documentUpload";
 
 type UploadPageProps = {
@@ -13,24 +17,15 @@ export default async function UploadPage({ params }: UploadPageProps) {
   const upload = await loadDocumentUploadPage(token);
 
   return (
-    <div className="flex min-h-full flex-1 flex-col">
-      <header className="flex w-full items-center justify-between border-b border-black/10 px-6 py-4 dark:border-white/10">
-        <Link
-          href="/"
-          className="text-sm font-medium text-zinc-600 transition-colors hover:text-foreground dark:text-zinc-400"
-        >
-          ← Home
-        </Link>
-      </header>
-      <main className="flex flex-1 justify-center px-6 py-16">
-        <div className="w-full max-w-lg">
-          {upload ? (
-            <UploadDetails token={token} upload={upload} />
-          ) : (
-            <Unavailable />
-          )}
-        </div>
-      </main>
+    <div className="mx-auto w-full max-w-3xl px-6 pt-8 pb-14 sm:pt-10 sm:pb-16">
+      <Link
+        href="/"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/80 transition-colors hover:text-[#e8b84a]"
+      >
+        <IconArrowLeft className="size-4" aria-hidden />
+        Home
+      </Link>
+      {upload ? <UploadDetails token={token} upload={upload} /> : <Unavailable />}
     </div>
   );
 }
@@ -38,10 +33,13 @@ export default async function UploadPage({ params }: UploadPageProps) {
 function Unavailable() {
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">
+      <p className="mt-8 text-xs font-semibold tracking-[0.2em] text-[#e8b84a] uppercase">
+        I-CRIVE 2027
+      </p>
+      <h1 className="mt-3 text-4xl font-bold tracking-tight text-balance text-white sm:text-5xl">
         Upload link unavailable
       </h1>
-      <p className={`mt-2 ${mutedTextClassName}`}>
+      <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/80">
         This link is invalid. Use the upload link from the latest email, or
         contact the secretariat.
       </p>
@@ -58,19 +56,27 @@ function UploadDetails({
 }) {
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">
+      <p className="mt-8 text-xs font-semibold tracking-[0.2em] text-[#e8b84a] uppercase">
+        I-CRIVE 2027
+      </p>
+      <h1 className="mt-3 text-4xl font-bold tracking-tight text-balance text-white sm:text-5xl">
         Documents for {upload.registrationNumber}
       </h1>
-      <p className={`mt-2 ${mutedTextClassName}`}>
+      <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/80">
         {upload.projectTitle}
         {upload.trackName ? ` · ${upload.trackName}` : ""}
         {upload.deadline ? `. Submit by ${upload.deadline}.` : "."}
       </p>
-      {upload.submitted ? (
-        <Submitted upload={upload} />
-      ) : (
-        <DocumentUploadForm token={token} requirements={upload.requirements} />
-      )}
+      <div className="mt-6 h-px w-full bg-[#e8b84a]" />
+      <section
+        className={`${paperCardClassName} mt-10 px-5 py-6 text-[#10243c] sm:px-7 sm:py-7`}
+      >
+        {upload.submitted ? (
+          <Submitted upload={upload} />
+        ) : (
+          <DocumentUploadForm token={token} requirements={upload.requirements} />
+        )}
+      </section>
     </>
   );
 }
@@ -81,12 +87,15 @@ function Submitted({
   upload: NonNullable<Awaited<ReturnType<typeof loadDocumentUploadPage>>>;
 }) {
   return (
-    <div className="mt-8 border-t border-black/10 pt-6 dark:border-white/10">
-      <p className={mutedTextClassName}>
+    <>
+      <h2 className="text-lg font-bold tracking-tight text-[#8a6410]">
+        Submission received
+      </h2>
+      <p className={`mt-2 ${mutedTextClassName}`}>
         These documents have been submitted. To correct or replace a file,
         contact the secretariat.
       </p>
-      <ul className="mt-4 flex flex-col gap-2 text-sm">
+      <ul className="mt-4 flex flex-col gap-3 text-sm">
         {upload.requirements.map((requirement) => (
           <li key={requirement.requirementId}>
             <span className="font-medium">{requirement.label}</span>
@@ -100,6 +109,6 @@ function Submitted({
           </li>
         ))}
       </ul>
-    </div>
+    </>
   );
 }

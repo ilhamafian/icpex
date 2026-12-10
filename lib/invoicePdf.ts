@@ -5,10 +5,12 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf
 import { formatMoney, type Currency } from "@/utils/registrationFee";
 
 export type InvoiceInput = {
-  /** Short competition name printed on the invoice header. */
+  /** Invoice is the amount due. Receipt is proof the transfer was received. */
+  kind: "invoice" | "receipt";
+  /** Short competition name printed on the document header. */
   competitionName: string;
+  /** Registration ID, or several registration IDs joined. */
   invoiceNumber: string;
-  submissionNumber: string;
   issuedAt: Date;
   institution: { name: string; country: string };
   participants: string[];
@@ -17,6 +19,15 @@ export type InvoiceInput = {
   total: number;
   overpaid?: { amount: number; currency: Currency };
 };
+
+export function pdfFileName(kind: InvoiceInput["kind"], documentNumber: string) {
+  const prefix = kind === "receipt" ? "Receipt" : "Invoice";
+  const safe = documentNumber
+    .replace(/[^\w.-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+  return `${prefix}-${safe || "document"}.pdf`;
+}
 
 const PAGE_WIDTH = 595.28;
 const PAGE_HEIGHT = 841.89;
@@ -61,7 +72,8 @@ function formatDate(date: Date) {
 
 export async function createInvoicePdf(invoice: InvoiceInput): Promise<Buffer> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`Invoice ${invoice.invoiceNumber}`);
+  const heading = invoice.kind === "receipt" ? "RECEIPT" : "INVOICE";
+  pdf.setTitle(`${heading === "RECEIPT" ? "Receipt" : "Invoice"} ${invoice.invoiceNumber}`);
   pdf.setAuthor(invoice.competitionName);
 
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
@@ -100,7 +112,7 @@ export async function createInvoicePdf(invoice: InvoiceInput): Promise<Buffer> {
   const right = PAGE_WIDTH - MARGIN;
 
   text(page, invoice.competitionName, MARGIN, 20, bold);
-  rightText("INVOICE", right, 20, bold);
+  rightText(heading, right, 20, bold);
   y -= 22;
   text(page, "Competition secretariat", MARGIN, 10, regular, MUTED);
   rightText(invoice.invoiceNumber, right, 10);
@@ -167,21 +179,34 @@ export async function createInvoicePdf(invoice: InvoiceInput): Promise<Buffer> {
   text(page, "Total", titleX, 11, bold);
   rightText(formatMoney(invoice.total, invoice.currency), amountColumn, 11, bold);
   y -= 16;
-  text(page, "Amount paid", titleX, 10);
-  rightText(formatMoney(invoice.total, invoice.currency), amountColumn, 10);
-  y -= 14;
-  text(page, "Balance due", titleX, 10);
-  rightText(formatMoney(0, invoice.currency), amountColumn, 10);
-  y -= 30;
-
-  text(page, "PAID", MARGIN, 14, bold, rgb(0.1, 0.5, 0.2));
-  y -= 18;
-  text(page, "Paid by bank transfer. Thank you.", MARGIN, 10, regular, MUTED);
-  if (invoice.overpaid) {
+  if (invoice.kind === "receipt") {
+    text(page, "Amount paid", titleX, 10);
+    rightText(formatMoney(invoice.total, invoice.currency), amountColumn, 10);
     y -= 14;
+    text(page, "Balance due", titleX, 10);
+    rightText(formatMoney(0, invoice.currency), amountColumn, 10);
+    y -= 30;
+    text(page, "PAID", MARGIN, 14, bold, rgb(0.1, 0.5, 0.2));
+    y -= 18;
+    text(page, "Paid by bank transfer. Thank you.", MARGIN, 10, regular, MUTED);
+    if (invoice.overpaid) {
+      y -= 14;
+      text(
+        page,
+        `Overpayment of ${formatMoney(invoice.overpaid.amount, invoice.overpaid.currency)} will be refunded separately.`,
+        MARGIN,
+        10,
+        regular,
+        MUTED
+      );
+    }
+  } else {
+    text(page, "Amount due", titleX, 11, bold);
+    rightText(formatMoney(invoice.total, invoice.currency), amountColumn, 11, bold);
+    y -= 22;
     text(
       page,
-      `Overpayment of ${formatMoney(invoice.overpaid.amount, invoice.overpaid.currency)} will be refunded separately.`,
+      "Please pay by bank transfer. Use your registration ID as the payment reference.",
       MARGIN,
       10,
       regular,
