@@ -63,8 +63,8 @@ export const PG_DATES = [
   ...SHARED_DATES,
   {
     date: "24–25 MAR 2027",
-    title: "5MT Presentation",
-    detail: "Online presentation.",
+    title: "5MT Video Presentation Playback and Live Q&A ",
+    detail: "Session (Online via Microsoft Teams)",
   },
   RESULTS_DATE,
 ] as const;
@@ -224,10 +224,12 @@ export const PAPER_REQUIREMENTS = [
 ];
 
 export const POSTER_REQUIREMENTS = [
-  "One static PowerPoint slide to be used during the live 5MT presentation",
-  "Clear and informative project title",
-  "Written in English",
-  "Original work representing the submitted project",
+  "Participants shall use ONE (1) static PowerPoint slide (research poster) for the video presentation.",
+  "The poster shall include a clear and informative project title.",
+  "All poster content shall be presented in English.",
+  "The poster shall accurately represent the original submitted research project.",
+  "The poster shall clearly present the research's objectives, methodology, outcomes, and contributions.",
+  "The poster shall be professional in appearance and suitable for assessment in a recorded presentation format."
 ];
 
 export const POSTER_CONTENT = [
@@ -237,13 +239,15 @@ export const POSTER_CONTENT = [
 ];
 
 export const LIVE_REQUIREMENTS = [
-  "Maximum FIVE (5) minutes",
-  "Only ONE (1) presentation slide",
-  "Live via Microsoft Teams",
-  "Presentations must be delivered in English.",
-  "Presentations must be delivered through spoken words. Poems, raps and songs are not permitted.",
-  "Only one static PowerPoint slide (research poster) is permitted throughout the presentation.",
-  "Additional physical props or demonstration materials are not permitted.",
+  "Participants must submit a pre-recorded video to be played during the scheduled live presentation session.",
+  "The duration of the video presentation must not exceed five (5) minutes.",
+  "The presentation must be delivered in English.",
+  "Presentations must use spoken narration only. Poems, raps, songs, or other non-standard formats are not allowed.",
+  "Only one static PowerPoint slide, serving as a research poster, may be displayed during the video.",
+  "Additional slides, animations, props, demonstrations, or supplementary materials are not permitted.",
+  "Presenters must attend the scheduled live presentation and Q&A session via Microsoft Teams.",
+  "After the recorded video is played, presenters must be available to answer questions from the evaluation panel during the live Q&A session.",
+  "Failure to attend the live Q&A session may impact the evaluation process.",
 ];
 
 export const LIVE_CONTENT = [
@@ -295,15 +299,20 @@ export const FULL_PAPER_CRITERIA = [
 ];
 
 export const PG_POSTER_CRITERIA = [
-  "Clear and informative research title",
-  "Clarity of research problem and objectives",
-  "Appropriate presentation of methodology",
-  "Key findings, research progress or expected outcomes",
-  "Originality, significance and potential impact",
-  "Logical organisation and content flow",
-  "Effective use of visuals, diagrams and illustrations",
-  "Creativity and visual attractiveness",
-  "Readability and clarity of information",
+  "Clarity and effectiveness of the introduction and background",
+  "Clear articulation of the research problem and objectives",
+  "Concise and appropriate explanation of the research methodology",
+  "Clear presentation of key findings, outcomes, or expected results",
+  "Significance, originality, and potential contribution of the research",
+  "Logical structure, organization, and flow of the presentation",
+  "Ability to communicate complex research concepts to a non-specialist audience",
+  "Clarity, confidence, professionalism, and appropriate pacing in the video narration",
+  "Overall effectiveness of delivery and audience engagement",
+  "Effective management of the five-minute time limit",
+  "Ability to respond accurately and confidently to evaluation panel questions",
+  "Demonstration of subject knowledge and understanding in the Q&A session",
+  "Ability to provide clear, relevant, and well-reasoned answers to questions",
+  "Professionalism, communication skills, and composure in the Q&A session",
 ];
 
 export const PG_LIVE_CRITERIA = [

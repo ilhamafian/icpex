@@ -1,4 +1,4 @@
-import { IconArrowRight, IconBulb, IconDownload, IconSchool } from "@tabler/icons-react";
+import { IconArrowRight, IconBulb, IconSchool } from "@tabler/icons-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -14,7 +14,7 @@ import { WelcomeHighlight } from "@/components/marketing/WelcomeHighlight";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
 
 const POSTER_HREF =
-  "/files/" + encodeURIComponent("ICRIVE Poster for SocMed.pdf");
+  "/files/" + encodeURIComponent("poster_latest.pdf");
 
 export default function HomePage() {
   return (
@@ -61,14 +61,6 @@ export default function HomePage() {
                 </LiquidGlass>
               </Link>
             </div>
-            <a
-              href={POSTER_HREF}
-              download
-              className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-white underline decoration-white/70 underline-offset-4 transition-colors hover:text-[#e8b84a] hover:decoration-[#e8b84a]"
-            >
-              <IconDownload className="size-4" aria-hidden />
-              Download poster
-            </a>
           </Rise>
         </div>
       </section>
@@ -100,6 +92,25 @@ export default function HomePage() {
               <IconArrowRight className="size-4" aria-hidden />
             </LiquidGlass>
           </Link>
+        </Rise>
+      </section>
+
+      <section
+        id="poster"
+        data-ring-section
+        className="mx-auto w-full max-w-4xl px-6 py-20"
+      >
+        <Rise>
+          <SectionHeading title="Official Poster" />
+        </Rise>
+        <Rise delay={0.08}>
+          <div className="overflow-hidden rounded-3xl border border-white/15 bg-[#0e2038]/80 shadow-[0_20px_60px_rgb(0_0_0/0.35)]">
+            <iframe
+              src={`${POSTER_HREF}#toolbar=0&navpanes=0&view=FitH`}
+              title="I-CRIVE 2027 Official Poster"
+              className="aspect-[1/1.414] w-full bg-white"
+            />
+          </div>
         </Rise>
       </section>
 

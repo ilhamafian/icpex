@@ -20,16 +20,16 @@ import {
 import { cn } from "@/lib/utils";
 
 const CATEGORIES = [
-  { href: "/categories/undergraduate", label: "Undergraduate Innovation Project Competition" },
-  { href: "/categories/postgraduate", label: "Five-Minute Thesis (5MT) Competition" },
+  { href: "/categories/undergraduate", label: "Undergraduate Innovation Project Competition Guidelines" },
+  { href: "/categories/postgraduate", label: "Five-Minute Thesis (5MT) Competition Guidelines" },
 ];
 
 const MORE = [
   { href: "/call-for-jury", label: "Call for Jury" },
   { href: "/call-for-reviewers", label: "Call for Reviewers" },
   { href: "/publications", label: "Publication Opportunities" },
-  { href: "/guidelines/undergraduate", label: "Innovation Project Competition Guidelines (Undergraduate)" },
-  { href: "/guidelines/postgraduate", label: "Five-Minute Thesis (5MT) Competition Guidelines (Postgraduate)" },
+  { href: "/guidelines/undergraduate", label: "Innovation Project Competition Judging Criteria (Undergraduate)" },
+  { href: "/guidelines/postgraduate", label: "Five-Minute Thesis (5MT) Competition Judging Criteria (Postgraduate)" },
   { href: "/awards", label: "Awards" },
   { href: "/committee", label: "Organising Committee" },
   { href: "/contact", label: "Contact Us" },

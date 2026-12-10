@@ -107,7 +107,7 @@ export default function PostgraduatePage() {
         title="Live 5MT Presentation Guidelines"
         intro="Present your research clearly and confidently during the scheduled online session."
         panels={[
-          { title: "Presentation requirements", items: LIVE_REQUIREMENTS },
+          { title: "Guidelines for Live Presentation", items: LIVE_REQUIREMENTS },
           { title: "Required presentation content", items: LIVE_CONTENT },
         ]}
       />

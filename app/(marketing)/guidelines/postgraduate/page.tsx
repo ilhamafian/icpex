@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function PostgraduateGuidelinesPage() {
   return (
     <JudgingCriteriaPage
-      title="Five-Minute Thesis (5MT) Competition Guidelines (Postgraduate)"
+      title="Video Presentation and Live Q&A Assessment Criteria (5MT)"
       panels={[
         { title: "Research poster", items: PG_POSTER_CRITERIA },
         { title: "Live presentation (5MT)", items: PG_LIVE_CRITERIA },
