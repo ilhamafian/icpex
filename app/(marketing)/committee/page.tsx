@@ -30,11 +30,26 @@ const COMMITTEE: Section[] = [
   },
   {
     role: "Advisors",
-    people: ["Dr Nurashikin Saaludin", "AP. Ts. Dr Amna Saad"],
+    people: ["Dr Nurashikin Saaludin", "AP. Ts. Dr Amna Saad", "Prof. Dr. Megat Farez Azril"],
   },
   {
     role: "Project Manager",
     people: ["Dr Hannah Sofian"],
+  },
+  {
+    role: "Co-Project Managers",
+    people: [
+      "Dr Norhaidah Abu Haris",
+      "Dr Aabid Ahmad Mir",
+      "Norhatta Mohd",
+      "Ts Inurina Ibrahim",
+      "Shahrizad Mohd Sharifuddin",
+      "Amalia@Amelia Mukhlas",
+    ],
+  },
+  {
+    role: "Committee Members",
+    people: [],
     teams: [
       {
         name: "Secretariat",
@@ -46,65 +61,41 @@ const COMMITTEE: Section[] = [
         ],
       },
       {
-        name: "Digital Media Team",
-        members: [
-          "Kamarulzaman Ithnain",
-          "Ts. Mohd Khairi Azhari",
-          "Ahmad Faris",
-        ],
+        name: "Digital Media",
+        members: ["Kamarulzaman Ithnain", "Ts. Mohd Khairi Azhari", "Ahmad Faris"],
       },
       {
-        name: "Publicity & Promotion",
-        members: ["Aruna Azariah Rajendram", "Dr Aabid Mir"],
-      },
-      {
-        name: "Sponsorship",
+        name: "Publicity & Sponsorship",
         members: [
+          "Aruna Azariah Rajendram",
           "Ts Nurdatillah Hasim",
           "AP Dr Wardatul Aisyah",
-          "Sayed Aziz Sayed Husin",
+          "Ts. Sayed Aziz Sayed Hussin",
         ],
       },
-    ],
-  },
-  {
-    role: "Co-Project Manager 1",
-    people: ["Norhatta Mohd"],
-    teams: [
       {
         name: "Treasurer & Finance",
+        members: ["Ts. Rohaya Abu Hassan", "Nurhadiana Nurulmatin", "Siska Sari Sukiman"],
+      },
+      {
+        name: "Website Management",
         members: [
-          "Rohaya Abu Hassan - Ts.",
-          "Nurhadiana Nurulmatin",
-          "Ms Siska Sari Sukiman",
+          "Muhammad Hafiz Damian Bin Abdul Qawwiy",
+          "Muhammad Al-Ameen Bin Mohd Fadzil",
         ],
       },
       {
-        name: "Multimedia",
+        name: "Multimedia, Protocol & Closing Ceremony",
         members: [
+          "Ts. Jessifa Joanna Mohd Supian",
+          "Ts. Norhaiza Ya Abdullah",
           "Ts. Zuriani Ab Ghani",
           "Norariffudin bin Abd Rahman",
-          "Danish Ghaazy",
+          "Muhammad Danish Ghaazy Bin Jumadi",
         ],
       },
       {
-        name: "Protocol & Closing Ceremony",
-        members: ["Ts. Jessifa Joanna Mohd Supian", "Ts. Norhaiza Ya Abdullah"],
-      },
-    ],
-  },
-  {
-    role: "Co-Project Manager 2",
-    people: [],
-    teams: [
-      {
-        name: "Website Development and Management",
-        lead: "Dr Norhaidah Abu Haris",
-        members: [],
-      },
-      {
-        name: "Registration (Selection)",
-        lead: "Ts Inurina Ibrahim (UG)",
+        name: "Registration, Judging, Evaluation & Awards (UG)",
         members: [
           "Ts. Sri Banu Munisamy",
           "Ts. Dr Azaliza Binti Zainal",
@@ -115,12 +106,24 @@ const COMMITTEE: Section[] = [
           "Azrai Bin Abdul Aziz",
           "Suraya Binti Mohktaza Zain",
           "Hilmi Bin Mohd Salleh",
+          "Ts. Mohd Hanif Faiq Bin Mohd Hashim",
+          "Mohamad Zaky Bin Hairuddin",
+          "Wan Muhammad Amir Bin Wan Isa",
+          "Ts Nor Azlina Binti Ali",
         ],
       },
       {
-        name: "Judging & Evaluation Panel",
-        lead: "Ts Inurina Ibrahim (UG)",
-        members: [],
+        name: "Registration, Judging, Evaluation & Awards (PG)",
+        members: [
+          "Ts. Dr Masyarah Zulhaida Masmuzidin",
+          "Dr Nur Syahela Hussien",
+          "Dr Roziyani Rawi",
+          "Ts. Dr Alia Amira Abd Rahman",
+        ],
+      },
+      {
+        name: "Publication",
+        members: ["Ts Norsuhaili Binti Seid", "Shadil Akimi Bin Zainal Abidin", "Ts. Faridah Binti Yahya"],
       },
     ],
   },

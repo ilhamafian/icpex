@@ -66,8 +66,8 @@ export function CallForJurySection() {
   return (
     <CallRegistrationSection
       eyebrow="Join the judging panel"
-      title="Call for Jury"
-      cardTitle="Jury registration"
+      title="Call for Judge"
+      cardTitle="Judge registration"
       href="/call-for-jury"
     >
       <p>
