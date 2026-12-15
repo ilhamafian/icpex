@@ -703,10 +703,10 @@ export function UsersDataTable({
             >
               <IconCopy />
               <span className="hidden lg:inline">
-                {copiedLink === "jury" ? "Copied" : "Copy jury link"}
+                {copiedLink === "jury" ? "Copied" : "Copy judges link"}
               </span>
               <span className="lg:hidden">
-                {copiedLink === "jury" ? "Copied" : "Jury link"}
+                {copiedLink === "jury" ? "Copied" : "Judges link"}
               </span>
             </Button>
           ) : null}
