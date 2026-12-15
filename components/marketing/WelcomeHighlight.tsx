@@ -15,7 +15,7 @@ const LIT = "rgba(255, 255, 255, 1)";
 const DURATION = 5;
 
 const TEXT =
-  "“The International Competition for Research, Innovation & Value Excellence (I-CRIVE 2027), organised by the Research & Innovation Section, UniKL MIIT, brings together undergraduate innovators and postgraduate researchers from around the world to showcase creative ideas, share research discoveries and develop impactful solutions to real-world challenges.”";
+  "“The International Competition for Research, Innovation & Value Excellence (I-CRIVE 2027), organised by the Research & Innovation Section, UniKL Malaysian Institute of Information Technology, brings together undergraduate innovators and postgraduate researchers from around the world to showcase creative ideas, share research discoveries and develop impactful solutions to real-world challenges.”";
 
 const WORDS = TEXT.split(/\s+/).filter(Boolean);
 

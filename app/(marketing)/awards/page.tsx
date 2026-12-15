@@ -14,7 +14,7 @@ export default function AwardsPage() {
   return (
     <ContentPage eyebrow="Recognition" title="Awards">
       <p className="max-w-3xl text-base leading-relaxed text-white/85 sm:text-lg">
-        All cash prizes are awarded in Malaysian Ringgit (MYR).
+        Every entry will receive a gold, silver, or bronze recognition award. Cash prizes are awarded in Malaysian Ringgit (MYR), and a Best Award will be presented for each competition track.
       </p>
       <div className="mt-10 flex flex-col gap-8">
         {AWARD_GROUPS.map((group) => (

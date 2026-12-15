@@ -14,6 +14,7 @@ import {
   scoringAudienceOf,
   withScoringAudience,
 } from "@/schemas/scoringAudience";
+import { judgingDueDateIsoForLevel } from "@/utils/competitionDates";
 import { registrationCompetitionId } from "@/utils/competitionScope";
 import { canScoreAssignments } from "@/utils/judgeTypes";
 import { readyRubrics, scoringBlockReason } from "@/utils/rubricScore";
@@ -127,11 +128,10 @@ export default async function AssessmentPage({
       registration={assessmentRegistration}
       rubrics={scoringBlocked ? [] : readyRubrics(rubrics)}
       scoringBlocked={scoringBlocked}
-      judgingDueDate={
-        competition?.judging_due_date
-          ? new Date(competition.judging_due_date).toISOString()
-          : null
-      }
+      judgingDueDate={judgingDueDateIsoForLevel(
+        competition,
+        registration.participant.education_level
+      )}
     />
   );
 }

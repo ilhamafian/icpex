@@ -1,11 +1,11 @@
 import { getSession, type SessionPayload } from "@/lib/session";
 import {
   ADMIN_ROLES,
+  FINANCE_ROLES,
   JUDGE_LEADER_ROLES,
   SCORING_JUDGE_ROLES,
   SCORING_LEADER_ROLES,
   SCORING_ROLES,
-  SECRETARIAT_ROLES,
   type UserRole,
 } from "@/schemas/userRole";
 
@@ -48,7 +48,7 @@ export async function requireScoringLeaderSession(): Promise<SessionPayload | nu
   return requireSession(SCORING_LEADER_ROLES);
 }
 
-/** Secretariat or super admin — payment and registration review. */
+/** Finance or super admin — payment and registration review. */
 export async function requireSecretarySession(): Promise<SessionPayload | null> {
-  return requireSession(SECRETARIAT_ROLES);
+  return requireSession(FINANCE_ROLES);
 }

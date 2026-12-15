@@ -4,6 +4,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 
 import {
   CLOSING_CEREMONY_MODE_LABELS,
+  judgingWindowForLevel,
   type ClosingCeremonyMode,
   type Competition,
 } from "@/schemas/competitionSchema";
@@ -38,9 +39,20 @@ export type CompetitionEmailCopy = {
   undergraduateStreamName: string;
   postgraduateStreamName: string;
   paymentDeadline: string;
-  judgingPeriod: string;
+  undergraduateJudgingPeriod: string;
+  postgraduateJudgingPeriod: string;
   closingCeremony: string;
 };
+
+/** Judging window label for a stream. */
+export function judgingPeriodFor(
+  copy: CompetitionEmailCopy,
+  level: EducationLevel
+) {
+  return level === "UNDERGRADUATE"
+    ? copy.undergraduateJudgingPeriod
+    : copy.postgraduateJudgingPeriod;
+}
 
 function formatEmailDate(value: Date | string) {
   const date = value instanceof Date ? value : new Date(value);
@@ -78,6 +90,14 @@ function formatClosingCeremony(
   return `${date} (${mode}, ${time || "time to be confirmed"})`;
 }
 
+function formatJudgingPeriod(start?: Date, end?: Date) {
+  const judgingStart = start ? formatEmailDate(start) : "";
+  const judgingEnd = end ? formatEmailDate(end) : "";
+  return judgingStart && judgingEnd
+    ? `${judgingStart} – ${judgingEnd}`
+    : judgingEnd || judgingStart;
+}
+
 /** Build the email copy block from a competition record. */
 export function competitionEmailCopy(
   competition: Pick<
@@ -90,6 +110,10 @@ export function competitionEmailCopy(
     | "payment_deadline"
     | "judging_start_date"
     | "judging_due_date"
+    | "undergraduate_judging_start_date"
+    | "undergraduate_judging_due_date"
+    | "postgraduate_judging_start_date"
+    | "postgraduate_judging_due_date"
     | "closing_ceremony_date"
     | "closing_ceremony_mode"
     | "closing_ceremony_time"
@@ -101,16 +125,14 @@ export function competitionEmailCopy(
   const paymentDeadline = competition.payment_deadline
     ? formatEmailDate(competition.payment_deadline)
     : "";
-  const judgingStart = competition.judging_start_date
-    ? formatEmailDate(competition.judging_start_date)
-    : "";
-  const judgingEnd = competition.judging_due_date
-    ? formatEmailDate(competition.judging_due_date)
-    : "";
-  const judgingPeriod =
-    judgingStart && judgingEnd
-      ? `${judgingStart} – ${judgingEnd}`
-      : judgingEnd || judgingStart;
+  const undergraduateWindow = judgingWindowForLevel(
+    competition,
+    "UNDERGRADUATE"
+  );
+  const postgraduateWindow = judgingWindowForLevel(
+    competition,
+    "POSTGRADUATE"
+  );
   return {
     name,
     formalName,
@@ -122,7 +144,14 @@ export function competitionEmailCopy(
       competition.postgraduate_stream_name?.trim() ||
       competitionCategoryLabel("POSTGRADUATE"),
     paymentDeadline,
-    judgingPeriod,
+    undergraduateJudgingPeriod: formatJudgingPeriod(
+      undergraduateWindow.start,
+      undergraduateWindow.due
+    ),
+    postgraduateJudgingPeriod: formatJudgingPeriod(
+      postgraduateWindow.start,
+      postgraduateWindow.due
+    ),
     closingCeremony: formatClosingCeremony(competition),
   };
 }
@@ -325,11 +354,11 @@ function contactSentence() {
 }
 
 function signOffText(copy: CompetitionEmailCopy) {
-  return `Warm regards,\nSecretariat, ${copy.name}\nUniKL MIIT`;
+  return `Warm regards,\nSecretariat, ${copy.name}\nUniversiti Kuala Lumpur Malaysian Institute of Information Technology (UniKL MIIT)`;
 }
 
 function signOffHtml(copy: CompetitionEmailCopy) {
-  return `<p>Warm regards,<br>Secretariat, ${escapeHtml(copy.name)}<br>UniKL MIIT</p>`;
+  return `<p>Warm regards,<br>Secretariat, ${escapeHtml(copy.name)}<br>Universiti Kuala Lumpur Malaysian Institute of Information Technology (UniKL MIIT)</p>`;
 }
 
 function greeting(name: string) {
@@ -337,7 +366,7 @@ function greeting(name: string) {
   return { text: `Dear ${safe},`, html: `<p>Dear ${escapeHtml(safe)},</p>` };
 }
 
-const INTRO_TEXT = "Greetings from the Research and Innovation Section, UniKL MIIT.";
+const INTRO_TEXT = "Greetings from the Research and Innovation Section, Universiti Kuala Lumpur Malaysian Institute of Information Technology (UniKL MIIT).";
 const INTRO_HTML = `<p>${INTRO_TEXT}</p>`;
 
 const PG_INTRO_TEXT = "Greetings from Universiti Kuala Lumpur!";
@@ -384,7 +413,7 @@ function pgSignOffHtml(
 ) {
   const line =
     team === "judges" ? `${copy.name} Judges Team` : `${copy.name} Secretariat`;
-  return `<p>Best regards,<br>${escapeHtml(line)}<br>UniKL MIIT</p>`;
+  return `<p>Best regards,<br>${escapeHtml(line)}<br>Universiti Kuala Lumpur Malaysian Institute of Information Technology (UniKL MIIT)</p>`;
 }
 
 function pgPayBy(copy: CompetitionEmailCopy) {
@@ -394,8 +423,8 @@ function pgPayBy(copy: CompetitionEmailCopy) {
 }
 
 function pgLivePresentationWhen(copy: CompetitionEmailCopy) {
-  return copy.judgingPeriod
-    ? `Your 5MT Live Presentation will be held on ${copy.judgingPeriod}; judges will award marks during the session.`
+  return copy.postgraduateJudgingPeriod
+    ? `Your 5MT Live Presentation will be held on ${copy.postgraduateJudgingPeriod}; judges will award marks during the session.`
     : "Your 5MT Live Presentation will be held on the published dates; judges will award marks during the session.";
 }
 
@@ -423,8 +452,8 @@ function ugContactSentence() {
 }
 
 function ugJudgingWhen(copy: CompetitionEmailCopy) {
-  return copy.judgingPeriod
-    ? `Judging will take place from ${copy.judgingPeriod}, based on your video presentation and abstract.`
+  return copy.undergraduateJudgingPeriod
+    ? `Judging will take place from ${copy.undergraduateJudgingPeriod}, based on your video presentation and abstract.`
     : "Judging is based on your video presentation and abstract.";
 }
 
@@ -584,8 +613,8 @@ async function sendJudgeInviteEmail(options: {
     const contact = pgContactSentence();
     const link = uploadLink(options.inviteUrl, "Accept invitation");
     const category = judgeCategory(options.role, copy);
-    const judgingDate = copy.judgingPeriod
-      ? `${copy.judgingPeriod} (live presentation)`
+    const judgingDate = copy.postgraduateJudgingPeriod
+      ? `${copy.postgraduateJudgingPeriod} (live presentation)`
       : "The published live presentation dates";
     const details = detailList([
       ["Category", category],
@@ -636,7 +665,7 @@ async function sendJudgeInviteEmail(options: {
     const category = judgeCategory(options.role, copy);
     const details = detailList([
       ["Category", category],
-      ["Review period", copy.judgingPeriod],
+      ["Review period", copy.postgraduateJudgingPeriod],
       ["Mode", "Online"],
     ]);
     const opening = `We are pleased to invite you to serve as a ${roleTitle.toLowerCase()} for the Postgraduate category of the ${copy.formalName} (${copy.name}).`;
@@ -677,8 +706,8 @@ async function sendJudgeInviteEmail(options: {
     const contact = ugContactSentence();
     const link = uploadLink(options.inviteUrl, "Accept invitation");
     const category = judgeCategory(options.role, copy);
-    const judgingDate = copy.judgingPeriod
-      ? `${copy.judgingPeriod} (video and abstract)`
+    const judgingDate = copy.undergraduateJudgingPeriod
+      ? `${copy.undergraduateJudgingPeriod} (video and abstract)`
       : "The published judging dates";
     const reviewer = isPaperReviewerRole(options.role);
     const details = detailList([
@@ -725,9 +754,13 @@ async function sendJudgeInviteEmail(options: {
   const contact = contactSentence();
   const link = uploadLink(options.inviteUrl, "Accept invitation");
   const category = judgeCategory(options.role, copy);
+  const judgingPeriod =
+    [copy.undergraduateJudgingPeriod, copy.postgraduateJudgingPeriod]
+      .filter(Boolean)
+      .join(" / ") || "";
   const details = detailList([
     ["Category", category],
-    ["Judging Period", copy.judgingPeriod],
+    ["Judging Period", judgingPeriod],
     ["Mode", "Online"],
     ["Closing Ceremony & Result Announcement", copy.closingCeremony],
   ]);
@@ -827,7 +860,7 @@ export async function sendJudgeApplicationAdminEmail(options: {
 }) {
   const roleLabel = USER_ROLE_LABELS[options.role];
   const greet = greeting("Colleague");
-  const opening = `${options.applicantName} (${options.applicantEmail}) applied to serve as a ${roleLabel} for ${options.copy.name}.`;
+  const opening = `${options.applicantName} (${options.applicantEmail}) has submitted an application to serve as an ${roleLabel} for ${options.copy.name}.`;
   const link = uploadLink(options.reviewUrl, "Review applications");
 
   await sendMail({
@@ -871,7 +904,7 @@ export async function sendJudgeAppointmentEmail(options: {
       const opening = `Thank you for accepting our invitation to serve as a reviewer for ${options.copy.name}.`;
       const details = detailList([
         ["Category", track],
-        ["Review period", options.copy.judgingPeriod],
+        ["Review period", options.copy.postgraduateJudgingPeriod],
       ]);
       const followUp =
         "The guidelines and assigned papers will be sent to you separately.";
@@ -916,8 +949,8 @@ export async function sendJudgeAppointmentEmail(options: {
       ["Email Address", options.to],
       ["Category", track],
     ]);
-    const judgingDate = options.copy.judgingPeriod
-      ? `Judging date: ${options.copy.judgingPeriod} (live presentation). Judges must award marks during the live session.`
+    const judgingDate = options.copy.postgraduateJudgingPeriod
+      ? `Judging date: ${options.copy.postgraduateJudgingPeriod} (live presentation). Judges must award marks during the live session.`
       : "Judges must award marks during the live session.";
     const thanks =
       "We appreciate your willingness to give your time and expertise to evaluate our participants and make this event a success.";
@@ -965,7 +998,7 @@ export async function sendJudgeAppointmentEmail(options: {
       const opening = `Thank you for accepting our invitation to serve as a reviewer for ${options.copy.name}.`;
       const details = detailList([
         ["Category", track],
-        ["Review period", options.copy.judgingPeriod],
+        ["Review period", options.copy.undergraduateJudgingPeriod],
         ["Mode", "Online"],
       ]);
       const followUp =
@@ -1011,8 +1044,8 @@ export async function sendJudgeAppointmentEmail(options: {
       ["Email Address", options.to],
       ["Category", track],
     ]);
-    const judgingDate = options.copy.judgingPeriod
-      ? `Judging date: ${options.copy.judgingPeriod} (video and abstract).`
+    const judgingDate = options.copy.undergraduateJudgingPeriod
+      ? `Judging date: ${options.copy.undergraduateJudgingPeriod} (video and abstract).`
       : "Judging is based on the video presentation and abstract.";
     const thanks =
       "We appreciate your willingness to give your time and expertise to evaluate our participants and make this event a success.";
@@ -1118,7 +1151,10 @@ export async function sendJudgeEvaluationReminderEmail(options: {
       ["Category", copy.undergraduateStreamName],
       ["Number of entries", outstanding > 0 ? String(outstanding) : ""],
       ["Evaluation link", options.assignmentsUrl],
-      ["Deadline", copy.judgingPeriod || "The published judging deadline"],
+      [
+        "Deadline",
+        copy.undergraduateJudgingPeriod || "The published judging deadline",
+      ],
     ]);
     const opening =
       "We hope you are doing well. This is a gentle reminder to complete your evaluation of the video presentations and abstracts assigned to you.";
@@ -1152,8 +1188,8 @@ export async function sendJudgeEvaluationReminderEmail(options: {
   }
   const link = uploadLink(options.assignmentsUrl, "Open your assignments");
   const contact = pgContactSentence();
-  const due = copy.judgingPeriod
-    ? `The judging period is ${copy.judgingPeriod}.`
+  const due = copy.postgraduateJudgingPeriod
+    ? `The judging period is ${copy.postgraduateJudgingPeriod}.`
     : "Please submit your scores by the published scoring due date.";
   const outstanding = options.outstandingCount ?? 0;
   const outstandingLine =
@@ -1350,8 +1386,8 @@ export async function sendPaymentReceivedEmail(options: {
     const deadline = copy.paymentDeadline
       ? `Please complete your submission by ${copy.paymentDeadline}.`
       : "Please complete your submission by the published deadline.";
-    const live = copy.judgingPeriod
-      ? `Your 5MT Live Presentation will be held on ${copy.judgingPeriod}; judges will award marks during the session.`
+    const live = copy.postgraduateJudgingPeriod
+      ? `Your 5MT Live Presentation will be held on ${copy.postgraduateJudgingPeriod}; judges will award marks during the session.`
       : "Your 5MT Live Presentation will be held on the published dates; judges will award marks during the session.";
     const refund = options.overpaid
       ? `You transferred ${formatMoney(options.overpaid.amount, options.overpaid.currency)} more than the amount due. The secretariat will refund the difference.`
@@ -1612,13 +1648,14 @@ export async function sendCampusInvitationEmail(options: {
       : "See the registration website for available tracks";
   };
   const judged = (level: EducationLevel) => {
+    const period = judgingPeriodFor(copy, level);
     if (level === "UNDERGRADUATE") {
-      return copy.judgingPeriod
-        ? `Judges evaluate your video and abstract from ${copy.judgingPeriod}. No live session is required.`
+      return period
+        ? `Judges evaluate your video and abstract from ${period}. No live session is required.`
         : "Judges evaluate your video and abstract. No live session is required.";
     }
-    return copy.judgingPeriod
-      ? `You present live for 5 minutes on Microsoft Teams on ${copy.judgingPeriod}. Judges award marks during your session.`
+    return period
+      ? `You present live for 5 minutes on Microsoft Teams on ${period}. Judges award marks during your session.`
       : "You present live for 5 minutes on Microsoft Teams. Judges award marks during your session.";
   };
   const awards = (level: EducationLevel) =>
@@ -1680,15 +1717,16 @@ export async function sendCampusInvitationEmail(options: {
     { label: "Full paper submission", cells: levels.map(paperDeadline) },
     {
       label: "Judging",
-      cells: levels.map((level) =>
-        level === "UNDERGRADUATE"
-          ? copy.judgingPeriod
-            ? `${copy.judgingPeriod} (video and abstract)`
+      cells: levels.map((level) => {
+        const period = judgingPeriodFor(copy, level);
+        return level === "UNDERGRADUATE"
+          ? period
+            ? `${period} (video and abstract)`
             : "Video and abstract"
-          : copy.judgingPeriod
-            ? `${copy.judgingPeriod} (live presentation)`
-            : "Live presentation"
-      ),
+          : period
+            ? `${period} (live presentation)`
+            : "Live presentation";
+      }),
     },
     {
       label: "Closing Ceremony and result announcement",
@@ -2531,7 +2569,7 @@ export async function sendPostgradJudgeWelcomeEmail(options: {
   headJudgeName: string;
 }) {
   const { copy } = options;
-  const opening = `Welcome to the ${copy.formalName} (${copy.name}). Judging is based on the live presentation only${copy.judgingPeriod ? `, held on ${copy.judgingPeriod}` : ""}. Judges must award marks during the session.`;
+  const opening = `Welcome to the ${copy.formalName} (${copy.name}). Judging is based on the live presentation only${copy.postgraduateJudgingPeriod ? `, held on ${copy.postgraduateJudgingPeriod}` : ""}. Judges must award marks during the session.`;
   const group = uploadLink(options.whatsAppUrl, "Join the judges WhatsApp group");
   const letter =
     "We shall email your appointment letter and/or certificate separately.";
@@ -2932,8 +2970,8 @@ export async function sendUndergradJudgeWelcomeEmail(options: {
   headJudgeName: string;
 }) {
   const { copy } = options;
-  const opening = copy.judgingPeriod
-    ? `The judging of video presentations and abstracts will take place virtually from ${copy.judgingPeriod}.`
+  const opening = copy.undergraduateJudgingPeriod
+    ? `The judging of video presentations and abstracts will take place virtually from ${copy.undergraduateJudgingPeriod}.`
     : "The judging of video presentations and abstracts will take place virtually.";
   const group = uploadLink(options.whatsAppUrl, "Join the judges WhatsApp group");
   const letter =

@@ -13,11 +13,11 @@ import {
 
 import {
   ADMIN_ROLES,
+  FINANCE_ROLES,
   POSTGRADUATE_EMAIL_ROLES,
   UNDERGRADUATE_EMAIL_ROLES,
   SCORING_LEADER_ROLES,
   SCORING_ROLES,
-  SECRETARIAT_ROLES,
   type UserRole,
 } from "@/schemas/userRole";
 
@@ -99,7 +99,7 @@ export const portalNavMain: PortalNavItem[] = [
     url: "/portal/registrations",
     icon: IconClipboardList,
     section: "registrations",
-    roles: SECRETARIAT_ROLES,
+    roles: FINANCE_ROLES,
   },
   {
     title: "Postgraduate emails",

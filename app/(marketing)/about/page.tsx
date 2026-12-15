@@ -6,7 +6,7 @@ import { LiquidGlass } from "@/components/ui/liquid-glass";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "I-CRIVE 2027 is organised by the Research & Innovation Section, UniKL MIIT.",
+    "I-CRIVE 2027 is organised by the Research & Innovation Section, UniKL Malaysian Institute of Information Technology.",
 };
 
 export default function AboutPage() {

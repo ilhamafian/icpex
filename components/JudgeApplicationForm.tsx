@@ -211,10 +211,9 @@ export function JudgeApplicationForm({
   if (done) {
     return (
       <div className="mx-auto max-w-xl text-center">
-        <h2 className="text-2xl font-bold">Application received</h2>
+        <h2 className="text-2xl font-bold">Application submitted</h2>
         <p className="mt-3 text-sm leading-relaxed text-white/80 sm:text-base">
-          Thank you. A confirmation email is on its way. If you are appointed, you
-          will receive an official letter with a link to choose your password.
+        Thank you for your application. We have received your submission. If selected, you will receive an official appointment letter.
         </p>
       </div>
     );

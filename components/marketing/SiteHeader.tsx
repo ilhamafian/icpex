@@ -25,7 +25,7 @@ const CATEGORIES = [
 ];
 
 const MORE = [
-  { href: "/call-for-jury", label: "Call for Jury" },
+  { href: "/call-for-jury", label: "Call for Judges" },
   { href: "/call-for-reviewers", label: "Call for Reviewers" },
   { href: "/publications", label: "Publication Opportunities" },
   { href: "/guidelines/undergraduate", label: "Innovation Project Competition Judging Criteria (Undergraduate)" },

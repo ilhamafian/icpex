@@ -90,8 +90,10 @@ type CompetitionFormState = {
   start_date: string;
   end_date: string;
   payment_deadline: string;
-  judging_start_date: string;
-  judging_due_date: string;
+  undergraduate_judging_start_date: string;
+  undergraduate_judging_due_date: string;
+  postgraduate_judging_start_date: string;
+  postgraduate_judging_due_date: string;
   closing_ceremony_date: string;
   closing_ceremony_mode: ClosingCeremonyMode;
   closing_ceremony_time: string;
@@ -126,8 +128,10 @@ function emptyCompetitionForm(): CompetitionFormState {
     start_date: "",
     end_date: "",
     payment_deadline: "",
-    judging_start_date: "",
-    judging_due_date: "",
+    undergraduate_judging_start_date: "",
+    undergraduate_judging_due_date: "",
+    postgraduate_judging_start_date: "",
+    postgraduate_judging_due_date: "",
     closing_ceremony_date: "",
     closing_ceremony_mode: "ONLINE",
     closing_ceremony_time: "",
@@ -149,8 +153,26 @@ function competitionToForm(
     start_date: toDateInputValue(competition.start_date),
     end_date: toDateInputValue(competition.end_date),
     payment_deadline: toDateInputValue(competition.payment_deadline ?? ""),
-    judging_start_date: toDateInputValue(competition.judging_start_date ?? ""),
-    judging_due_date: toDateInputValue(competition.judging_due_date ?? ""),
+    undergraduate_judging_start_date: toDateInputValue(
+      competition.undergraduate_judging_start_date ??
+        competition.judging_start_date ??
+        ""
+    ),
+    undergraduate_judging_due_date: toDateInputValue(
+      competition.undergraduate_judging_due_date ??
+        competition.judging_due_date ??
+        ""
+    ),
+    postgraduate_judging_start_date: toDateInputValue(
+      competition.postgraduate_judging_start_date ??
+        competition.judging_start_date ??
+        ""
+    ),
+    postgraduate_judging_due_date: toDateInputValue(
+      competition.postgraduate_judging_due_date ??
+        competition.judging_due_date ??
+        ""
+    ),
     closing_ceremony_date: toDateInputValue(
       competition.closing_ceremony_date ?? ""
     ),
@@ -364,11 +386,23 @@ export function CompetitionsCategoriesManager({
     if (!competitionForm.payment_deadline) {
       return "Payment deadline is required.";
     }
-    if (!competitionForm.judging_start_date) {
-      return "Judging start date is required.";
+    const needsUndergrad =
+      competitionForm.eligibility === "UNDERGRADUATE" ||
+      competitionForm.eligibility === "BOTH";
+    const needsPostgrad =
+      competitionForm.eligibility === "POSTGRADUATE" ||
+      competitionForm.eligibility === "BOTH";
+    if (needsUndergrad && !competitionForm.undergraduate_judging_start_date) {
+      return "Undergraduate judging start date is required.";
     }
-    if (!competitionForm.judging_due_date) {
-      return "Scoring due date is required.";
+    if (needsUndergrad && !competitionForm.undergraduate_judging_due_date) {
+      return "Undergraduate scoring due date is required.";
+    }
+    if (needsPostgrad && !competitionForm.postgraduate_judging_start_date) {
+      return "Postgraduate judging start date is required.";
+    }
+    if (needsPostgrad && !competitionForm.postgraduate_judging_due_date) {
+      return "Postgraduate scoring due date is required.";
     }
     if (!competitionForm.closing_ceremony_date) {
       return "Closing ceremony date is required.";
@@ -496,8 +530,18 @@ export function CompetitionsCategoriesManager({
       start_date: competitionForm.start_date,
       end_date: competitionForm.end_date,
       payment_deadline: competitionForm.payment_deadline,
-      judging_start_date: competitionForm.judging_start_date,
-      judging_due_date: competitionForm.judging_due_date,
+      undergraduate_judging_start_date: needsUndergrad
+        ? competitionForm.undergraduate_judging_start_date
+        : undefined,
+      undergraduate_judging_due_date: needsUndergrad
+        ? competitionForm.undergraduate_judging_due_date
+        : undefined,
+      postgraduate_judging_start_date: needsPostgrad
+        ? competitionForm.postgraduate_judging_start_date
+        : undefined,
+      postgraduate_judging_due_date: needsPostgrad
+        ? competitionForm.postgraduate_judging_due_date
+        : undefined,
       closing_ceremony_date: competitionForm.closing_ceremony_date,
       closing_ceremony_mode: competitionForm.closing_ceremony_mode,
       closing_ceremony_time: competitionForm.closing_ceremony_time || null,
@@ -693,9 +737,25 @@ export function CompetitionsCategoriesManager({
                           }
                         </CardDescription>
                         <CardDescription>
-                          {competition.judging_due_date
-                            ? `Scores due ${new Date(competition.judging_due_date).toLocaleDateString()}`
-                            : "No scoring due date"}
+                          {(() => {
+                            const ugDue =
+                              competition.undergraduate_judging_due_date ??
+                              competition.judging_due_date;
+                            const pgDue =
+                              competition.postgraduate_judging_due_date ??
+                              competition.judging_due_date;
+                            const parts = [
+                              ugDue
+                                ? `UG scores due ${new Date(ugDue).toLocaleDateString()}`
+                                : null,
+                              pgDue
+                                ? `PG scores due ${new Date(pgDue).toLocaleDateString()}`
+                                : null,
+                            ].filter(Boolean);
+                            return parts.length > 0
+                              ? parts.join(" · ")
+                              : "No scoring due date";
+                          })()}
                         </CardDescription>
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
@@ -1251,30 +1311,66 @@ export function CompetitionsCategoriesManager({
                       }
                     />
                   </Field>
-                  <Field label="Judging start date">
-                    <Input
-                      type="date"
-                      value={competitionForm.judging_start_date}
-                      onChange={(event) =>
-                        setCompetitionForm((current) => ({
-                          ...current,
-                          judging_start_date: event.target.value,
-                        }))
-                      }
-                    />
-                  </Field>
-                  <Field label="Scoring due date">
-                    <Input
-                      type="date"
-                      value={competitionForm.judging_due_date}
-                      onChange={(event) =>
-                        setCompetitionForm((current) => ({
-                          ...current,
-                          judging_due_date: event.target.value,
-                        }))
-                      }
-                    />
-                  </Field>
+                  {competitionForm.eligibility === "UNDERGRADUATE" ||
+                  competitionForm.eligibility === "BOTH" ? (
+                    <>
+                      <Field label="Undergraduate judging start date">
+                        <Input
+                          type="date"
+                          value={competitionForm.undergraduate_judging_start_date}
+                          onChange={(event) =>
+                            setCompetitionForm((current) => ({
+                              ...current,
+                              undergraduate_judging_start_date:
+                                event.target.value,
+                            }))
+                          }
+                        />
+                      </Field>
+                      <Field label="Undergraduate scoring due date">
+                        <Input
+                          type="date"
+                          value={competitionForm.undergraduate_judging_due_date}
+                          onChange={(event) =>
+                            setCompetitionForm((current) => ({
+                              ...current,
+                              undergraduate_judging_due_date: event.target.value,
+                            }))
+                          }
+                        />
+                      </Field>
+                    </>
+                  ) : null}
+                  {competitionForm.eligibility === "POSTGRADUATE" ||
+                  competitionForm.eligibility === "BOTH" ? (
+                    <>
+                      <Field label="Postgraduate judging start date">
+                        <Input
+                          type="date"
+                          value={competitionForm.postgraduate_judging_start_date}
+                          onChange={(event) =>
+                            setCompetitionForm((current) => ({
+                              ...current,
+                              postgraduate_judging_start_date:
+                                event.target.value,
+                            }))
+                          }
+                        />
+                      </Field>
+                      <Field label="Postgraduate scoring due date">
+                        <Input
+                          type="date"
+                          value={competitionForm.postgraduate_judging_due_date}
+                          onChange={(event) =>
+                            setCompetitionForm((current) => ({
+                              ...current,
+                              postgraduate_judging_due_date: event.target.value,
+                            }))
+                          }
+                        />
+                      </Field>
+                    </>
+                  ) : null}
                   <Field label="Closing ceremony date">
                     <Input
                       type="date"

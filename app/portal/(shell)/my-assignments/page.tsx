@@ -1,7 +1,9 @@
 import { MyAssignmentsManager } from "@/components/MyAssignmentsManager";
 import { JudgeAssignmentModel } from "@/models/JudgeAssignment";
+import { educationLevelForRole } from "@/schemas/userRole";
 import { toIdString } from "@/schemas/objectId";
 import { toAssignmentRegistrationOption } from "@/utils/assignmentOptions";
+import { judgingDueDateIsoForLevel } from "@/utils/competitionDates";
 import { findRegistrationsForCompetition } from "@/utils/competitionScope";
 import { getCurrentCompetition } from "@/utils/currentCompetition";
 import { canScoreAssignments } from "@/utils/judgeTypes";
@@ -75,11 +77,10 @@ export default async function MyAssignmentsPage() {
     <MyAssignmentsManager
       initialAssignments={assignments}
       registrations={registrations}
-      judgingDueDate={
-        competition?.judging_due_date
-          ? new Date(competition.judging_due_date).toISOString()
-          : null
-      }
+      judgingDueDate={judgingDueDateIsoForLevel(
+        competition,
+        educationLevelForRole(session.role)
+      )}
     />
   );
 }

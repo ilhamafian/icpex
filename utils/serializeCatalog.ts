@@ -29,6 +29,10 @@ export type SerializedCompetition = {
   payment_deadline?: string;
   judging_start_date?: string;
   judging_due_date?: string;
+  undergraduate_judging_start_date?: string;
+  undergraduate_judging_due_date?: string;
+  postgraduate_judging_start_date?: string;
+  postgraduate_judging_due_date?: string;
   closing_ceremony_date?: string;
   closing_ceremony_mode?: Competition["closing_ceremony_mode"];
   closing_ceremony_time?: string;
@@ -68,6 +72,18 @@ export function serializeCompetition(
     payment_deadline: toIso(competition.payment_deadline),
     judging_start_date: toIso(competition.judging_start_date),
     judging_due_date: toIso(competition.judging_due_date),
+    undergraduate_judging_start_date: toIso(
+      competition.undergraduate_judging_start_date
+    ),
+    undergraduate_judging_due_date: toIso(
+      competition.undergraduate_judging_due_date
+    ),
+    postgraduate_judging_start_date: toIso(
+      competition.postgraduate_judging_start_date
+    ),
+    postgraduate_judging_due_date: toIso(
+      competition.postgraduate_judging_due_date
+    ),
     closing_ceremony_date: toIso(competition.closing_ceremony_date),
     closing_ceremony_mode: competition.closing_ceremony_mode,
     closing_ceremony_time: competition.closing_ceremony_time ?? undefined,

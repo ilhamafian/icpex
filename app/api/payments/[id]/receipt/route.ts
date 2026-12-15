@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 
 import { PaymentModel } from "@/models/Payment";
 import { toIdString } from "@/schemas/objectId";
-import { ADMIN_ROLES, SECRETARIAT_ROLES } from "@/schemas/userRole";
+import { ADMIN_ROLES, FINANCE_ROLES } from "@/schemas/userRole";
 import { createResponse, handleError } from "@/utils/apiHelper";
 import { isBlobStoreUrl } from "@/utils/blobUrl";
 import { safeFileName } from "@/utils/documentZip";
@@ -13,9 +13,9 @@ import {
   denyUnlessSubmission,
 } from "@/utils/trackAccess";
 
-const RECEIPT_ROLES = [...new Set([...SECRETARIAT_ROLES, ...ADMIN_ROLES])];
+const RECEIPT_ROLES = [...new Set([...FINANCE_ROLES, ...ADMIN_ROLES])];
 
-/** Streams a private transfer receipt for secretariat and admin roles. */
+/** Streams a private transfer receipt for finance and admin roles. */
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }

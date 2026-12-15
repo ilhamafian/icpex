@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { CompetitionModel } from "@/models/Competition";
 import {
   competitionUpdateSchema,
+  missingJudgingDatesError,
   missingStreamNameError,
   type Competition,
 } from "@/schemas/competitionSchema";
@@ -42,7 +43,7 @@ export async function PATCH(
       );
     }
 
-    const streamError = missingStreamNameError({
+    const merged = {
       eligibility: parsed.data.eligibility ?? existing.eligibility,
       undergraduate_stream_name:
         parsed.data.undergraduate_stream_name ??
@@ -50,9 +51,31 @@ export async function PATCH(
       postgraduate_stream_name:
         parsed.data.postgraduate_stream_name ??
         existing.postgraduate_stream_name,
-    });
+      judging_start_date:
+        parsed.data.judging_start_date ?? existing.judging_start_date,
+      judging_due_date:
+        parsed.data.judging_due_date ?? existing.judging_due_date,
+      undergraduate_judging_start_date:
+        parsed.data.undergraduate_judging_start_date ??
+        existing.undergraduate_judging_start_date,
+      undergraduate_judging_due_date:
+        parsed.data.undergraduate_judging_due_date ??
+        existing.undergraduate_judging_due_date,
+      postgraduate_judging_start_date:
+        parsed.data.postgraduate_judging_start_date ??
+        existing.postgraduate_judging_start_date,
+      postgraduate_judging_due_date:
+        parsed.data.postgraduate_judging_due_date ??
+        existing.postgraduate_judging_due_date,
+    };
+    const streamError = missingStreamNameError(merged);
     if (streamError) {
       return createResponse({ error: streamError }, 400);
+    }
+
+    const judgingError = missingJudgingDatesError(merged);
+    if (judgingError) {
+      return createResponse({ error: judgingError }, 400);
     }
 
     await model.update(

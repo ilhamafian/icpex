@@ -14,6 +14,7 @@ import { JudgeAssignmentModel } from "@/models/JudgeAssignment";
 import { UserModel } from "@/models/User";
 import {
   competitionReminderStampSchema,
+  judgingWindowForLevel,
   type Competition,
 } from "@/schemas/competitionSchema";
 import type { EducationLevel } from "@/schemas/educationLevel";
@@ -54,33 +55,69 @@ export function addCalendarDays(dateKey: string, days: number) {
   return utc.toISOString().slice(0, 10);
 }
 
+function reminderStampsForLevel(
+  competition: Pick<
+    Competition,
+    | "judge_start_reminder_sent_at"
+    | "judge_due_reminder_sent_at"
+    | "undergraduate_judge_start_reminder_sent_at"
+    | "undergraduate_judge_due_reminder_sent_at"
+    | "postgraduate_judge_start_reminder_sent_at"
+    | "postgraduate_judge_due_reminder_sent_at"
+  >,
+  level: EducationLevel
+) {
+  if (level === "UNDERGRADUATE") {
+    return {
+      start:
+        competition.undergraduate_judge_start_reminder_sent_at ??
+        competition.judge_start_reminder_sent_at,
+      due:
+        competition.undergraduate_judge_due_reminder_sent_at ??
+        competition.judge_due_reminder_sent_at,
+    };
+  }
+  return {
+    start:
+      competition.postgraduate_judge_start_reminder_sent_at ??
+      competition.judge_start_reminder_sent_at,
+    due:
+      competition.postgraduate_judge_due_reminder_sent_at ??
+      competition.judge_due_reminder_sent_at,
+  };
+}
+
 export function scheduledReminderKind(
   competition: Pick<
     Competition,
     | "judging_start_date"
     | "judging_due_date"
+    | "undergraduate_judging_start_date"
+    | "undergraduate_judging_due_date"
+    | "postgraduate_judging_start_date"
+    | "postgraduate_judging_due_date"
     | "judge_start_reminder_sent_at"
     | "judge_due_reminder_sent_at"
+    | "undergraduate_judge_start_reminder_sent_at"
+    | "undergraduate_judge_due_reminder_sent_at"
+    | "postgraduate_judge_start_reminder_sent_at"
+    | "postgraduate_judge_due_reminder_sent_at"
   >,
+  level: EducationLevel,
   today = kualaLumpurDateKey(new Date())
 ): "started" | "due-soon" | "both" | null {
-  const start = competition.judging_start_date
-    ? kualaLumpurDateKey(competition.judging_start_date)
-    : null;
-  const due = competition.judging_due_date
-    ? kualaLumpurDateKey(competition.judging_due_date)
-    : null;
+  const window = judgingWindowForLevel(competition, level);
+  const stamps = reminderStampsForLevel(competition, level);
+  const start = window.start ? kualaLumpurDateKey(window.start) : null;
+  const due = window.due ? kualaLumpurDateKey(window.due) : null;
   const beforeDue = !due || today < due;
   const startDue =
-    Boolean(start) &&
-    today >= start! &&
-    beforeDue &&
-    !competition.judge_start_reminder_sent_at;
+    Boolean(start) && today >= start! && beforeDue && !stamps.start;
   const dueSoon =
     Boolean(due) &&
     today >= addCalendarDays(due!, -3) &&
     today <= due! &&
-    !competition.judge_due_reminder_sent_at;
+    !stamps.due;
 
   if (startDue && dueSoon) return "both";
   if (startDue) return "started";
@@ -194,18 +231,30 @@ export async function sendJudgeReminders(options: {
 
 export async function stampScheduledReminder(
   competitionId: string,
-  kind: "started" | "due-soon" | "both"
+  kind: "started" | "due-soon" | "both",
+  level: EducationLevel
 ) {
   const now = new Date();
   const stamp: {
-    judge_start_reminder_sent_at?: Date;
-    judge_due_reminder_sent_at?: Date;
+    undergraduate_judge_start_reminder_sent_at?: Date;
+    undergraduate_judge_due_reminder_sent_at?: Date;
+    postgraduate_judge_start_reminder_sent_at?: Date;
+    postgraduate_judge_due_reminder_sent_at?: Date;
   } = {};
-  if (kind === "started" || kind === "both") {
-    stamp.judge_start_reminder_sent_at = now;
-  }
-  if (kind === "due-soon" || kind === "both") {
-    stamp.judge_due_reminder_sent_at = now;
+  if (level === "UNDERGRADUATE") {
+    if (kind === "started" || kind === "both") {
+      stamp.undergraduate_judge_start_reminder_sent_at = now;
+    }
+    if (kind === "due-soon" || kind === "both") {
+      stamp.undergraduate_judge_due_reminder_sent_at = now;
+    }
+  } else {
+    if (kind === "started" || kind === "both") {
+      stamp.postgraduate_judge_start_reminder_sent_at = now;
+    }
+    if (kind === "due-soon" || kind === "both") {
+      stamp.postgraduate_judge_due_reminder_sent_at = now;
+    }
   }
   await new CompetitionModel().update(
     competitionId,

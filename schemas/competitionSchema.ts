@@ -1,5 +1,8 @@
 import { documentRequirementsSchema } from "./documentRequirement";
-import { competitionEligibilitySchema } from "./educationLevel";
+import {
+  competitionEligibilitySchema,
+  type EducationLevel,
+} from "./educationLevel";
 import { objectIdSchema } from "./objectId";
 import { z } from "zod";
 
@@ -44,10 +47,18 @@ export const competitionSchema = z.object({
   end_date: z.coerce.date(),
   /** Last day for registration fee payment, shown in emails. */
   payment_deadline: z.coerce.date().optional(),
-  /** First day of the judging window. End of window is `judging_due_date`. */
+  /**
+   * Legacy shared judging window. Prefer the undergraduate_/postgraduate_
+   * fields; kept so older competitions still load.
+   */
   judging_start_date: z.coerce.date().optional(),
-  /** Calendar date judges must submit scores by. Optional so older competitions still load. */
   judging_due_date: z.coerce.date().optional(),
+  /** Undergraduate judging window. Falls back to legacy shared dates when absent. */
+  undergraduate_judging_start_date: z.coerce.date().optional(),
+  undergraduate_judging_due_date: z.coerce.date().optional(),
+  /** Postgraduate judging window. Falls back to legacy shared dates when absent. */
+  postgraduate_judging_start_date: z.coerce.date().optional(),
+  postgraduate_judging_due_date: z.coerce.date().optional(),
   closing_ceremony_date: z.coerce.date().optional(),
   closing_ceremony_mode: closingCeremonyModeSchema.optional(),
   /** Local time as HH:mm. Null/omitted until the secretariat confirms a time. */
@@ -62,10 +73,13 @@ export const competitionSchema = z.object({
    * Older competitions omit this and fall back to default requirements.
    */
   document_requirements: documentRequirementsSchema.optional(),
-  /** Set after the one-time “judging has started” email to assigned judges. */
+  /** Legacy one-time stamps; prefer the level-specific stamps below. */
   judge_start_reminder_sent_at: z.coerce.date().optional(),
-  /** Set after the one-time email 3 days before the scoring due date. */
   judge_due_reminder_sent_at: z.coerce.date().optional(),
+  undergraduate_judge_start_reminder_sent_at: z.coerce.date().optional(),
+  undergraduate_judge_due_reminder_sent_at: z.coerce.date().optional(),
+  postgraduate_judge_start_reminder_sent_at: z.coerce.date().optional(),
+  postgraduate_judge_due_reminder_sent_at: z.coerce.date().optional(),
   /** Shared 5MT live-session details, filled when invitations are sent. */
   live_presentation_date: z.coerce.date().optional(),
   live_presentation_time: z
@@ -94,6 +108,10 @@ export const competitionInputSchema = competitionSchema
     competition_id: true,
     judge_start_reminder_sent_at: true,
     judge_due_reminder_sent_at: true,
+    undergraduate_judge_start_reminder_sent_at: true,
+    undergraduate_judge_due_reminder_sent_at: true,
+    postgraduate_judge_start_reminder_sent_at: true,
+    postgraduate_judge_due_reminder_sent_at: true,
     live_presentation_date: true,
     live_presentation_time: true,
     live_presentation_platform: true,
@@ -113,8 +131,6 @@ export const competitionInputSchema = competitionSchema
     formal_name: z.string().min(1),
     theme: z.string().min(1),
     payment_deadline: z.coerce.date(),
-    judging_start_date: z.coerce.date(),
-    judging_due_date: z.coerce.date(),
     closing_ceremony_date: z.coerce.date(),
     closing_ceremony_mode: closingCeremonyModeSchema,
   });
@@ -122,11 +138,15 @@ export const competitionInputSchema = competitionSchema
 /** Updates never change `competition_id` once assigned. */
 export const competitionUpdateSchema = competitionInputSchema.partial();
 
-/** Internal stamps so scheduled judge reminders are sent only once. */
+/** Internal stamps so scheduled judge reminders are sent only once per stream. */
 export const competitionReminderStampSchema = z
   .object({
     judge_start_reminder_sent_at: z.coerce.date(),
     judge_due_reminder_sent_at: z.coerce.date(),
+    undergraduate_judge_start_reminder_sent_at: z.coerce.date(),
+    undergraduate_judge_due_reminder_sent_at: z.coerce.date(),
+    postgraduate_judge_start_reminder_sent_at: z.coerce.date(),
+    postgraduate_judge_due_reminder_sent_at: z.coerce.date(),
   })
   .partial();
 
@@ -307,6 +327,61 @@ export function missingStreamNameError(
   }
   if (needsPostgrad && !data.postgraduate_stream_name?.trim()) {
     return "Postgraduate stream name is required.";
+  }
+  return null;
+}
+
+type JudgingWindowFields = Pick<
+  Competition,
+  | "judging_start_date"
+  | "judging_due_date"
+  | "undergraduate_judging_start_date"
+  | "undergraduate_judging_due_date"
+  | "postgraduate_judging_start_date"
+  | "postgraduate_judging_due_date"
+>;
+
+/** Start/due for a stream, falling back to the legacy shared window. */
+export function judgingWindowForLevel(
+  competition: JudgingWindowFields,
+  level: EducationLevel
+): { start?: Date; due?: Date } {
+  if (level === "UNDERGRADUATE") {
+    return {
+      start:
+        competition.undergraduate_judging_start_date ??
+        competition.judging_start_date,
+      due:
+        competition.undergraduate_judging_due_date ??
+        competition.judging_due_date,
+    };
+  }
+  return {
+    start:
+      competition.postgraduate_judging_start_date ??
+      competition.judging_start_date,
+    due:
+      competition.postgraduate_judging_due_date ?? competition.judging_due_date,
+  };
+}
+
+/** Judging dates required for each stream the competition accepts. */
+export function missingJudgingDatesError(
+  data: JudgingWindowFields & Pick<Competition, "eligibility">
+): string | null {
+  const needsUndergrad =
+    data.eligibility === "UNDERGRADUATE" || data.eligibility === "BOTH";
+  const needsPostgrad =
+    data.eligibility === "POSTGRADUATE" || data.eligibility === "BOTH";
+  if (needsUndergrad) {
+    const window = judgingWindowForLevel(data, "UNDERGRADUATE");
+    if (!window.start) return "Undergraduate judging start date is required.";
+    if (!window.due) return "Undergraduate scoring due date is required.";
+  }
+  if (needsPostgrad) {
+    const window = judgingWindowForLevel(data, "POSTGRADUATE");
+    if (!window.start) return "Postgraduate judging start date is required.";
+    if (!window.due) return "Postgraduate scoring due date is required.";
   }
   return null;
 }

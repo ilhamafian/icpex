@@ -12,6 +12,8 @@ export const userRoleSchema = z.enum([
   "UNDERGRAD_ADMIN",
   "POSTGRAD_SECRETARIAT",
   "UNDERGRAD_SECRETARIAT",
+  "POSTGRAD_FINANCE",
+  "UNDERGRAD_FINANCE",
   "POSTGRAD_JUDGE_LEADER",
   "UNDERGRAD_JUDGE_LEADER",
   "REVIEWER_LEADER",
@@ -29,6 +31,8 @@ export const USER_ROLE_LABELS: Record<UserRole, string> = {
   UNDERGRAD_ADMIN: "Undergraduate Admin",
   POSTGRAD_SECRETARIAT: "Postgraduate Secretariat",
   UNDERGRAD_SECRETARIAT: "Undergraduate Secretariat",
+  POSTGRAD_FINANCE: "Postgraduate Finance",
+  UNDERGRAD_FINANCE: "Undergraduate Finance",
   POSTGRAD_JUDGE_LEADER: "Postgraduate Judge Leader",
   UNDERGRAD_JUDGE_LEADER: "Undergraduate Judge Leader",
   REVIEWER_LEADER: "Reviewer Leader",
@@ -45,11 +49,18 @@ export const ADMIN_ROLES: UserRole[] = [
   "UNDERGRAD_ADMIN",
 ];
 
-/** Payment review. Super admin sees both tracks. */
+/** Letter pack / secretariat email pages. Super admin sees both tracks. */
 export const SECRETARIAT_ROLES: UserRole[] = [
   "SUPER_ADMIN",
   "POSTGRAD_SECRETARIAT",
   "UNDERGRAD_SECRETARIAT",
+];
+
+/** Payment review. Super admin sees both tracks. */
+export const FINANCE_ROLES: UserRole[] = [
+  "SUPER_ADMIN",
+  "POSTGRAD_FINANCE",
+  "UNDERGRAD_FINANCE",
 ];
 
 /** Staff who can send the postgraduate letter pack. */
@@ -174,6 +185,7 @@ export function rolesGrantableBy(actor: UserRole): UserRole[] {
       return [
         "POSTGRAD_ADMIN",
         "POSTGRAD_SECRETARIAT",
+        "POSTGRAD_FINANCE",
         "POSTGRAD_JUDGE_LEADER",
         "REVIEWER_LEADER",
         "POSTGRAD_JUDGE",
@@ -183,6 +195,7 @@ export function rolesGrantableBy(actor: UserRole): UserRole[] {
       return [
         "UNDERGRAD_ADMIN",
         "UNDERGRAD_SECRETARIAT",
+        "UNDERGRAD_FINANCE",
         "UNDERGRAD_JUDGE_LEADER",
         "REVIEWER_LEADER",
         "UNDERGRAD_JUDGE",

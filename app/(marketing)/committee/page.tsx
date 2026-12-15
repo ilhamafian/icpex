@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { ContentPage } from "@/components/marketing/blocks";
+import { LiquidGlass } from "@/components/ui/liquid-glass";
+
+const GLASS_SHADOW =
+  "shadow-[0_10px_40px_rgb(0_0_0/0.18),inset_0_1px_0_rgb(255_255_255/0.45)]";
 
 export const metadata: Metadata = {
   title: "Organising Committee",
@@ -26,20 +31,19 @@ const COMMITTEE: Section[] = [
   },
   {
     role: "Vice Chairman",
-    people: ["Dr Shafiza Shariff"],
+    people: ["Dr Shafiza Shariff", "Associate Professor Ts. Dr. Bazilah A. Talip"],
   },
   {
     role: "Advisors",
-    people: ["Dr Nurashikin Saaludin", "AP. Ts. Dr Amna Saad", "Prof. Dr. Megat Farez Azril"],
+    people: ["Dr Nurashikin Saaludin", "Associate Professor Ts. Dr Amna Saad", "Professor Ts. Dr. Megat Farez Azril"],
   },
   {
     role: "Project Manager",
-    people: ["Dr Hannah Sofian"],
+    people: ["Dr. Norhaidah Abu Haris", "Dr. Hannan Sofian"],
   },
   {
     role: "Co-Project Managers",
     people: [
-      "Dr Norhaidah Abu Haris",
       "Dr Aabid Ahmad Mir",
       "Norhatta Mohd",
       "Ts Inurina Ibrahim",
@@ -54,22 +58,22 @@ const COMMITTEE: Section[] = [
       {
         name: "Secretariat",
         members: [
+          "Ts. Shahidatul Arfah Baharudin",
           "Noor Suzieany M.Radzali",
           "Fatin Nursyafiqah Norsham",
-          "Shahidatul Arfah Bsharudin",
           "Sharifah Salmah Abdullah",
         ],
       },
       {
         name: "Digital Media",
-        members: ["Kamarulzaman Ithnain", "Ts. Mohd Khairi Azhari", "Ahmad Faris"],
+        members: ["Kamarulzaman Ithnain", "Ts. Mohd Khairi Azhari", "Ahmad Faris Mohamad"],
       },
       {
         name: "Publicity & Sponsorship",
         members: [
           "Aruna Azariah Rajendram",
           "Ts Nurdatillah Hasim",
-          "AP Dr Wardatul Aisyah",
+          "Associate Professor Dr. Wardatul Aisyah",
           "Ts. Sayed Aziz Sayed Hussin",
         ],
       },
@@ -102,28 +106,28 @@ const COMMITTEE: Section[] = [
           "Mardiana Mahari",
           "Dhia Aniq Akmal Hamran",
           "Azmi Bin Ahmad",
-          "Ts Diyana Binti Ab Kadir",
+          "Ts. Diyana Binti Ab Kadir",
           "Azrai Bin Abdul Aziz",
           "Suraya Binti Mohktaza Zain",
           "Hilmi Bin Mohd Salleh",
           "Ts. Mohd Hanif Faiq Bin Mohd Hashim",
           "Mohamad Zaky Bin Hairuddin",
           "Wan Muhammad Amir Bin Wan Isa",
-          "Ts Nor Azlina Binti Ali",
+          "Ts. Nor Azlina Binti Ali",
         ],
       },
       {
         name: "Registration, Judging, Evaluation & Awards (PG)",
         members: [
           "Ts. Dr Masyarah Zulhaida Masmuzidin",
-          "Dr Nur Syahela Hussien",
-          "Dr Roziyani Rawi",
+          "Dr. Nur Syahela Hussien",
+          "Dr. Roziyani Rawi",
           "Ts. Dr Alia Amira Abd Rahman",
         ],
       },
       {
         name: "Publication",
-        members: ["Ts Norsuhaili Binti Seid", "Shadil Akimi Bin Zainal Abidin", "Ts. Faridah Binti Yahya"],
+        members: ["Ts. Norsuhaili Binti Seid", "Shadil Akimi Bin Zainal Abidin", "Ts. Faridah Binti Yahya"],
       },
     ],
   },
@@ -188,6 +192,18 @@ export default function CommitteePage() {
             )}
           </tbody>
         </table>
+      </div>
+      <div className="mt-10 flex flex-col items-center gap-3 text-xs text-white/70 sm:flex-row sm:justify-between">
+        <p>Developed by Lofy</p>
+        <Link href="/portal/login" className="inline-flex rounded-full">
+          <LiquidGlass
+            tint={0.2}
+            className={`${GLASS_SHADOW} text-white transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97] motion-reduce:transition-none motion-reduce:hover:scale-100`}
+            contentClassName="flex items-center justify-center px-4 py-1.5 text-xs font-semibold tracking-wide [text-shadow:0_1px_2px_rgb(0_0_0/0.25)]"
+          >
+            Login
+          </LiquidGlass>
+        </Link>
       </div>
     </ContentPage>
   );

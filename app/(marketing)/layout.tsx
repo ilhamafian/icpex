@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     template: "%s · I-CRIVE 2027",
   },
   description:
-    "International Competition for Research, Innovation & Value Excellence, organised by the Research & Innovation Section, UniKL MIIT.",
+    "International Competition for Research, Innovation & Value Excellence, organised by the Research & Innovation Section, UniKL Malaysian Institute of Information Technology.",
 };
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {

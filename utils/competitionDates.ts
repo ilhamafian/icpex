@@ -1,3 +1,9 @@
+import {
+  judgingWindowForLevel,
+  type Competition,
+} from "@/schemas/competitionSchema";
+import type { EducationLevel } from "@/schemas/educationLevel";
+
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "long",
@@ -7,6 +13,27 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 
 export function formatCompetitionDates(start: string | Date, end: string | Date) {
   return `${dateFormat.format(new Date(start))} – ${dateFormat.format(new Date(end))}`;
+}
+
+/** Scoring due date for a stream, as ISO string when set. */
+export function judgingDueDateIsoForLevel(
+  competition:
+    | Pick<
+        Competition,
+        | "judging_start_date"
+        | "judging_due_date"
+        | "undergraduate_judging_start_date"
+        | "undergraduate_judging_due_date"
+        | "postgraduate_judging_start_date"
+        | "postgraduate_judging_due_date"
+      >
+    | null
+    | undefined,
+  level: EducationLevel | null | undefined
+): string | null {
+  if (!competition || !level) return null;
+  const due = judgingWindowForLevel(competition, level).due;
+  return due ? new Date(due).toISOString() : null;
 }
 
 export function formatJudgingDueDate(due: string | Date) {

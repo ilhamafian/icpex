@@ -17,6 +17,7 @@ import {
   assignmentDocumentColumns,
   toAssignmentRegistrationOption,
 } from "@/utils/assignmentOptions";
+import { judgingDueDateIsoForLevel } from "@/utils/competitionDates";
 import { findRegistrationsForCompetition } from "@/utils/competitionScope";
 import { getCurrentCompetition } from "@/utils/currentCompetition";
 import { requirePortalSection } from "@/utils/requirePortalAccess";
@@ -149,11 +150,10 @@ export default async function JudgeAssignmentsPage() {
       registrations={registrations}
       documentColumns={documentColumns}
       educationLevel={educationLevelForRole(session.role)}
-      judgingDueDate={
-        competition?.judging_due_date
-          ? new Date(competition.judging_due_date).toISOString()
-          : null
-      }
+      judgingDueDate={judgingDueDateIsoForLevel(
+        competition,
+        educationLevelForRole(session.role)
+      )}
     />
   );
 }

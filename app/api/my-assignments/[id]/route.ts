@@ -11,6 +11,8 @@ import { objectIdSchema, toIdString } from "@/schemas/objectId";
 import { RegistrationModel } from "@/models/Registration";
 import { requireJudgeSession } from "@/utils/portalAuth";
 import { createResponse, handleError } from "@/utils/apiHelper";
+import { judgingWindowForLevel } from "@/schemas/competitionSchema";
+import type { EducationLevel } from "@/schemas/educationLevel";
 import {
   formatJudgingDueDate,
   isJudgingClosed,
@@ -90,10 +92,14 @@ async function loadOwnedAssignment(
   };
 }
 
-async function scoringClosedMessage(competitionId: string | null) {
+async function scoringClosedMessage(
+  competitionId: string | null,
+  educationLevel: EducationLevel
+) {
   if (!competitionId) return null;
   const competition = await new CompetitionModel().findById(competitionId);
-  const due = competition?.judging_due_date;
+  if (!competition) return null;
+  const due = judgingWindowForLevel(competition, educationLevel).due;
   if (!due || !isJudgingClosed(due)) return null;
   return `Scoring closed on ${formatJudgingDueDate(due)}.`;
 }
@@ -128,7 +134,10 @@ export async function PATCH(
     const { model, existing } = owned;
 
     if (body.action === "scores") {
-      const closed = await scoringClosedMessage(owned.competitionId);
+      const closed = await scoringClosedMessage(
+        owned.competitionId,
+        owned.educationLevel
+      );
       if (closed) {
         return createResponse({ error: closed }, 400);
       }
@@ -229,7 +238,10 @@ export async function PATCH(
 
       await model.update(id, scoresPayload, scoresUpdateSchema);
     } else if (body.action === "clear_scores") {
-      const closed = await scoringClosedMessage(owned.competitionId);
+      const closed = await scoringClosedMessage(
+        owned.competitionId,
+        owned.educationLevel
+      );
       if (closed) {
         return createResponse({ error: closed }, 400);
       }
@@ -295,7 +307,10 @@ export async function DELETE(
       );
     }
 
-    const closed = await scoringClosedMessage(competitionId);
+    const closed = await scoringClosedMessage(
+      competitionId,
+      owned.educationLevel
+    );
     if (closed) {
       return createResponse({ error: closed }, 400);
     }
