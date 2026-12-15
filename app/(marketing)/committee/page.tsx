@@ -135,8 +135,11 @@ const COMMITTEE: Section[] = [
 
 function MemberList({ members }: { members: string[] }) {
   if (members.length === 0) return null;
+  if (members.length === 1) {
+    return <span className="break-words">{members[0]}</span>;
+  }
   return (
-    <ol className="list-decimal space-y-1 pl-5">
+    <ol className="list-decimal space-y-1 pl-5 break-words">
       {members.map((member) => (
         <li key={member}>{member}</li>
       ))}
@@ -151,8 +154,13 @@ export default function CommitteePage() {
         I-CRIVE 2027 organising committee.
       </p>
       <div className="mt-10 overflow-x-auto rounded-3xl border border-white/15">
-        <table className="w-full min-w-[40rem] border-collapse text-left text-sm text-white/90">
+        <table className="w-full min-w-[36rem] table-fixed border-collapse text-left text-sm text-white/90">
           <caption className="sr-only">I-CRIVE 2027 organising committee</caption>
+          <colgroup>
+            <col className="w-[22%]" />
+            <col className="w-[38%]" />
+            <col className="w-[40%]" />
+          </colgroup>
           <thead>
             <tr className="border-b border-white/15 text-xs tracking-[0.14em] text-[#e8b84a] uppercase">
               <th className="px-4 py-3 font-semibold">Role</th>
@@ -165,13 +173,17 @@ export default function CommitteePage() {
               section.teams ? (
                 section.teams.map((team, index) => (
                   <tr key={`${section.role}-${team.name}`} className="border-b border-white/10 align-top">
-                    <th className="px-4 py-4 font-semibold text-white" scope="row">
+                    <th className="px-4 py-4 font-semibold break-words text-white" scope="row">
                       {index === 0 ? section.role : ""}
                     </th>
-                    <td className="px-4 py-4">
-                      {team.lead ?? (index === 0 ? section.people.join(", ") : "")}
+                    <td className="px-4 py-4 break-words">
+                      {team.lead ? (
+                        <span className="break-words">{team.lead}</span>
+                      ) : index === 0 ? (
+                        <MemberList members={section.people} />
+                      ) : null}
                     </td>
-                    <td className="px-4 py-4">
+                    <td className="px-4 py-4 break-words">
                       <p className="font-semibold text-white">{team.name}</p>
                       <div className="mt-2">
                         <MemberList members={team.members} />
@@ -181,12 +193,13 @@ export default function CommitteePage() {
                 ))
               ) : (
                 <tr key={section.role} className="border-b border-white/10 align-top">
-                  <th className="px-4 py-4 font-semibold text-white" scope="row">
+                  <th className="px-4 py-4 font-semibold break-words text-white" scope="row">
                     {section.role}
                   </th>
-                  <td className="px-4 py-4" colSpan={2}>
-                    {section.people.join(", ")}
+                  <td className="px-4 py-4 break-words">
+                    <MemberList members={section.people} />
                   </td>
+                  <td className="px-4 py-4" />
                 </tr>
               )
             )}
