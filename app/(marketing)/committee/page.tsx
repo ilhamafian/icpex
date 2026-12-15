@@ -27,7 +27,7 @@ type Section = {
 const COMMITTEE: Section[] = [
   {
     role: "Chairman",
-    people: ["Prof. Ts. Dr Nizam Husen"],
+    people: ["Professor Ts. Dr Nizam Husen"],
   },
   {
     role: "Vice Chairman",
@@ -66,7 +66,7 @@ const COMMITTEE: Section[] = [
       },
       {
         name: "Digital Media",
-        members: ["Kamarulzaman Ithnain", "Ts. Mohd Khairi Azhari", "Ahmad Faris Mohamad"],
+        members: ["Kamarulzaman Ithnain", "Ts. Mohd Khairi Azhari", "Ahmad Fahmi Mohamad"],
       },
       {
         name: "Publicity & Sponsorship",
