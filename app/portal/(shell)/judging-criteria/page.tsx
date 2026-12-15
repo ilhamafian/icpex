@@ -11,9 +11,13 @@ export default async function JudgingCriteriaPage() {
   const audiences = leaderAudiences(session.role);
 
   if (!session.competition_id) {
+    const reviewOnly =
+      audiences.length === 1 && audiences[0] === "PAPER_REVIEWER";
     return (
       <div className="px-4 lg:px-6">
-        <h2 className="text-lg font-semibold">Judging Criteria</h2>
+        <h2 className="text-lg font-semibold">
+          {reviewOnly ? "Review Criteria" : "Judging Criteria"}
+        </h2>
         <p className="text-sm text-muted-foreground">
           Choose a competition before defining rubrics.
         </p>

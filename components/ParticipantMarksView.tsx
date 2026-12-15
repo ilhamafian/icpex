@@ -772,7 +772,8 @@ export function ParticipantMarksView({
     return (
       <div className="px-4 lg:px-6">
         <p className="text-sm text-muted-foreground">
-          Publish a competition to view participant marks.
+          Publish a competition to view{" "}
+          {audience === "PAPER_REVIEWER" ? "review marks" : "participant marks"}.
         </p>
       </div>
     );

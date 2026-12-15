@@ -127,6 +127,7 @@ export const portalNavMain: PortalNavItem[] = [
 const reviewerLeaderTitles: Partial<Record<PortalSection, string>> = {
   "judging-criteria": "Review Criteria",
   "judge-assignments": "Reviewer Assignments",
+  "participant-marks": "Review Marks",
   "judge-distribution": "Reviewer Distribution",
 };
 
