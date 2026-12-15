@@ -16,7 +16,8 @@ import {
   loadClosingCeremonyJudges,
   loadClosingCeremonyParticipants,
 } from "@/utils/closingCeremonyAudience";
-import { requireSuperAdminSession } from "@/utils/portalAuth";
+import { educationLevelForRole } from "@/schemas/userRole";
+import { requireCeremonyEmailSession } from "@/utils/portalAuth";
 
 async function deliver<T>(items: T[], send: (item: T) => Promise<void>) {
   const results = await Promise.allSettled(items.map((item) => send(item)));
@@ -46,7 +47,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await requireSuperAdminSession();
+    const session = await requireCeremonyEmailSession();
     if (!session) {
       return createResponse({ error: "Unauthorized" }, 401);
     }
@@ -58,13 +59,20 @@ export async function GET(
     }
 
     const competitionId = toIdString(competition._id);
+    const track = educationLevelForRole(session.role);
     const [participants, judges] = await Promise.all([
       loadClosingCeremonyParticipants(competitionId),
       loadClosingCeremonyJudges(competitionId),
     ]);
+    const visibleParticipants = track
+      ? participants.filter((row) => row.educationLevel === track)
+      : participants;
+    const visibleJudges = track
+      ? judges.filter((row) => row.educationLevel === track)
+      : judges;
     return createResponse({
-      participants: participants.length,
-      judges: judges.length,
+      participants: visibleParticipants.length,
+      judges: visibleJudges.length,
     });
   } catch (error) {
     return handleError(error);
@@ -77,7 +85,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await requireSuperAdminSession();
+    const session = await requireCeremonyEmailSession();
     if (!session) {
       return createResponse({ error: "Unauthorized" }, 401);
     }
@@ -161,6 +169,7 @@ export async function POST(
       venue,
       replyBy: parsed.data.reply_by,
     };
+    const track = educationLevelForRole(session.role);
 
     if (parsed.data.audience === "participants") {
       if (!attendanceUrl) {
@@ -169,7 +178,10 @@ export async function POST(
           400
         );
       }
-      const recipients = await loadClosingCeremonyParticipants(competitionId);
+      const allRecipients = await loadClosingCeremonyParticipants(competitionId);
+      const recipients = track
+        ? allRecipients.filter((row) => row.educationLevel === track)
+        : allRecipients;
       if (recipients.length === 0) {
         return createResponse({
           sent: 0,
@@ -210,7 +222,10 @@ export async function POST(
       });
     }
 
-    const recipients = await loadClosingCeremonyJudges(competitionId);
+    const allJudges = await loadClosingCeremonyJudges(competitionId);
+    const recipients = track
+      ? allJudges.filter((row) => row.educationLevel === track)
+      : allJudges;
     if (recipients.length === 0) {
       return createResponse({
         sent: 0,

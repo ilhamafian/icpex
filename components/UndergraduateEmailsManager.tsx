@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { LetterEmailPreview } from "@/components/LetterEmailPreview";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -218,6 +219,36 @@ export function UndergraduateEmailsManager({ role }: { role: UserRole }) {
   }
 
   const showPeople = letter !== "committee";
+  const samplePerson =
+    letter === "committee"
+      ? (() => {
+          const row = committee.find((item) => item.email.trim() || item.name.trim());
+          return row
+            ? {
+                name: row.name,
+                email: row.email,
+                certificateUrl: row.certificateUrl,
+                committeeRole: row.role,
+              }
+            : null;
+        })()
+      : (() => {
+          const row = recipients.find((item) => selected[item.id]) ?? recipients[0];
+          return row
+            ? {
+                name: row.name,
+                email: row.email,
+                certificateUrl: certificateUrls[row.id] ?? "",
+                medal: medals[row.id],
+                specialAward: specialAwards[row.id],
+                awardName: awardNames[row.id],
+                prize: prizes[row.id],
+                researchTitle: row.title,
+                paperCount: row.paperCount,
+                assignments: row.assignments,
+              }
+            : null;
+        })();
 
   function updateCommittee(index: number, patch: Partial<CommitteeRow>) {
     setCommittee((current) =>
@@ -334,6 +365,58 @@ export function UndergraduateEmailsManager({ role }: { role: UserRole }) {
             <Input value={correctionBy} onChange={(event) => setCorrectionBy(event.target.value)} />
           </Field>
         ) : null}
+
+        <LetterEmailPreview
+          letter={letter}
+          fields={{
+            competitionName,
+            trackLabel: "Undergraduate",
+            recipientName: samplePerson?.name,
+            recipientEmail: samplePerson?.email,
+            whatsAppUrl,
+            headJudgeName,
+            sessionDate,
+            sessionTime,
+            meetingUrl,
+            evaluationFormUrl,
+            amount,
+            status,
+            reference,
+            formUrl,
+            formDue,
+            correctionBy,
+            reviewFormUrl,
+            deadline,
+            certificateUrl: samplePerson?.certificateUrl,
+            medal: samplePerson && "medal" in samplePerson ? samplePerson.medal : undefined,
+            specialAward:
+              samplePerson && "specialAward" in samplePerson
+                ? samplePerson.specialAward
+                : undefined,
+            awardName:
+              samplePerson && "awardName" in samplePerson
+                ? samplePerson.awardName
+                : undefined,
+            prize:
+              samplePerson && "prize" in samplePerson ? samplePerson.prize : undefined,
+            researchTitle:
+              samplePerson && "researchTitle" in samplePerson
+                ? samplePerson.researchTitle
+                : undefined,
+            paperCount:
+              samplePerson && "paperCount" in samplePerson
+                ? samplePerson.paperCount
+                : undefined,
+            assignments:
+              samplePerson && "assignments" in samplePerson
+                ? samplePerson.assignments
+                : undefined,
+            committeeRole:
+              samplePerson && "committeeRole" in samplePerson
+                ? samplePerson.committeeRole
+                : undefined,
+          }}
+        />
 
         {showPeople ? (
           <div className="flex flex-col gap-2">

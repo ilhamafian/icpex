@@ -12,7 +12,7 @@ import {
   type EducationLevel,
 } from "@/schemas/educationLevel";
 import { createResponse, handleError } from "@/utils/apiHelper";
-import { requireSuperAdminSession } from "@/utils/portalAuth";
+import { requireCeremonyEmailSession } from "@/utils/portalAuth";
 import { emailEach } from "@/utils/submissionPayments";
 
 const MAX_RECIPIENTS = 200;
@@ -51,7 +51,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await requireSuperAdminSession();
+    const session = await requireCeremonyEmailSession();
     if (!session) {
       return createResponse({ error: "Unauthorized" }, 401);
     }

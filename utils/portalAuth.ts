@@ -6,8 +6,14 @@ import {
   SCORING_JUDGE_ROLES,
   SCORING_LEADER_ROLES,
   SCORING_ROLES,
+  SECRETARIAT_ROLES,
   type UserRole,
 } from "@/schemas/userRole";
+
+/** Participant invitation and closing-ceremony bulk emails. */
+export const CEREMONY_EMAIL_ROLES: UserRole[] = [
+  ...new Set([...ADMIN_ROLES, ...SECRETARIAT_ROLES]),
+];
 
 /** Dashboard judge counts. Reviewers are a separate pool. */
 export const JUDGE_ROLES: UserRole[] = [...SCORING_JUDGE_ROLES];
@@ -51,4 +57,9 @@ export async function requireScoringLeaderSession(): Promise<SessionPayload | nu
 /** Finance or super admin — payment and registration review. */
 export async function requireSecretarySession(): Promise<SessionPayload | null> {
   return requireSession(FINANCE_ROLES);
+}
+
+/** Admin or secretariat — campus invitation and closing ceremony. */
+export async function requireCeremonyEmailSession(): Promise<SessionPayload | null> {
+  return requireSession(CEREMONY_EMAIL_ROLES);
 }
