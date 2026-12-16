@@ -353,6 +353,7 @@ export function UsersManager({
         }
         busyId={busyId}
         busyKey={busyKey}
+        categories={categories}
         onAddUser={() => {
           setForm(emptyInviteForm(competitionId, assignableRoles));
           setSheetOpen(true);

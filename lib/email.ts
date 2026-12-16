@@ -882,6 +882,80 @@ export async function sendJudgeApplicationAdminEmail(options: {
   });
 }
 
+/** Confirmation sent to a reviewer once the secretariat approves their application. */
+async function sendReviewerConfirmationEmail(options: {
+  to: string;
+  name: string;
+  copy: CompetitionEmailCopy;
+  passwordUrl: string;
+  level: "UNDERGRADUATE" | "POSTGRADUATE";
+}) {
+  const { copy, level } = options;
+  const postgrad = level === "POSTGRADUATE";
+  const mailbox = postgrad ? pgMailboxAddress() : ugMailboxAddress();
+  const greet = greeting(options.name);
+  const intro = "Greetings from Universiti Kuala Lumpur (UniKL).";
+  const opening = `Thank you for accepting our invitation to serve as a reviewer for ${copy.name}.`;
+  const heading = "Reviewer Appointment Details";
+  const details = detailList([
+    [
+      "Category",
+      postgrad ? copy.postgraduateStreamName : copy.undergraduateStreamName,
+    ],
+    [
+      "Review Period",
+      postgrad ? copy.postgraduateJudgingPeriod : copy.undergraduateJudgingPeriod,
+    ],
+    ["Mode", "Online"],
+  ]);
+  const followUp =
+    "The reviewer guidelines and your assigned papers will be provided separately.";
+  const access =
+    "To activate your reviewer account, please click the link below to create your password and sign in. Please note that the link will expire 7 days from the date of this email.";
+  const link = uploadLink(options.passwordUrl, "Create Your Password");
+  const contact = mailbox
+    ? `Should you require any further information or assistance, please contact the ${copy.name} Secretariat at ${mailbox}.`
+    : "";
+  const close = `Thank you once again for your support and commitment. We look forward to your valuable contribution to the success of ${copy.name}.`;
+  const signOffLines = [
+    "Yours sincerely,",
+    `${copy.name} Secretariat`,
+    "Universiti Kuala Lumpur (UniKL)",
+  ];
+  if (mailbox) signOffLines.push(`Email: ${mailbox}`);
+
+  await sendMail({
+    to: options.to,
+    educationLevel: level,
+    subject: `${copy.name}: Confirmation as Reviewer (${postgrad ? "Postgraduate" : "Undergraduate"})`,
+    html: joinHtml([
+      greet.html,
+      `<p>${escapeHtml(intro)}</p>`,
+      `<p>${escapeHtml(opening)}</p>`,
+      `<p><strong>${escapeHtml(heading)}</strong></p>`,
+      details.html,
+      `<p>${escapeHtml(followUp)}</p>`,
+      `<p>${escapeHtml(access)}</p>`,
+      link.html,
+      contact ? `<p>${escapeHtml(contact)}</p>` : "",
+      `<p>${escapeHtml(close)}</p>`,
+      `<p>${signOffLines.map(escapeHtml).join("<br>")}</p>`,
+    ]),
+    text: joinText([
+      greet.text,
+      intro,
+      opening,
+      `${heading}\n${details.text}`,
+      followUp,
+      access,
+      link.text,
+      contact,
+      close,
+      signOffLines.join("\n"),
+    ]),
+  });
+}
+
 export async function sendJudgeAppointmentEmail(options: {
   to: string;
   name: string;
@@ -901,42 +975,12 @@ export async function sendJudgeAppointmentEmail(options: {
       "Open the link below to choose a password and sign in. This link expires in 7 days.";
     const track = `Postgraduate: ${options.copy.postgraduateStreamName}`;
     if (isPaperReviewerRole(options.role)) {
-      const opening = `Thank you for accepting our invitation to serve as a reviewer for ${options.copy.name}.`;
-      const details = detailList([
-        ["Category", track],
-        ["Review period", options.copy.postgraduateJudgingPeriod],
-      ]);
-      const followUp =
-        "The guidelines and assigned papers will be sent to you separately.";
-      const close = "We look forward to working with you.";
-      await sendMail({
+      await sendReviewerConfirmationEmail({
         to: options.to,
-        educationLevel: "POSTGRADUATE",
-        subject: `${options.copy.name}: Confirmation as Reviewer (Postgraduate)`,
-        html: joinHtml([
-          PG_INTRO_HTML,
-          greet.html,
-          `<p>${escapeHtml(opening)}</p>`,
-          details.html,
-          `<p>${escapeHtml(followUp)}</p>`,
-          `<p>${escapeHtml(access)}</p>`,
-          link.html,
-          contact ? `<p>${escapeHtml(contact)}</p>` : "",
-          `<p>${escapeHtml(close)}</p>`,
-          pgSignOffHtml(options.copy),
-        ]),
-        text: joinText([
-          PG_INTRO_TEXT,
-          greet.text,
-          opening,
-          details.text,
-          followUp,
-          access,
-          link.text,
-          contact,
-          close,
-          pgSignOffText(options.copy),
-        ]),
+        name: options.name,
+        copy: options.copy,
+        passwordUrl: options.passwordUrl,
+        level: "POSTGRADUATE",
       });
       return;
     }
@@ -995,43 +1039,12 @@ export async function sendJudgeAppointmentEmail(options: {
       "Open the link below to choose a password and sign in. This link expires in 7 days.";
     const track = `Undergraduate: ${options.copy.undergraduateStreamName}`;
     if (isPaperReviewerRole(options.role)) {
-      const opening = `Thank you for accepting our invitation to serve as a reviewer for ${options.copy.name}.`;
-      const details = detailList([
-        ["Category", track],
-        ["Review period", options.copy.undergraduateJudgingPeriod],
-        ["Mode", "Online"],
-      ]);
-      const followUp =
-        "The guidelines and assigned papers will be sent to you separately.";
-      const close = "We look forward to working with you.";
-      await sendMail({
+      await sendReviewerConfirmationEmail({
         to: options.to,
-        educationLevel: "UNDERGRADUATE",
-        subject: `${options.copy.name}: Confirmation as Reviewer (Undergraduate)`,
-        html: joinHtml([
-          PG_INTRO_HTML,
-          greet.html,
-          `<p>${escapeHtml(opening)}</p>`,
-          details.html,
-          `<p>${escapeHtml(followUp)}</p>`,
-          `<p>${escapeHtml(access)}</p>`,
-          link.html,
-          contact ? `<p>${escapeHtml(contact)}</p>` : "",
-          `<p>${escapeHtml(close)}</p>`,
-          pgSignOffHtml(options.copy),
-        ]),
-        text: joinText([
-          PG_INTRO_TEXT,
-          greet.text,
-          opening,
-          details.text,
-          followUp,
-          access,
-          link.text,
-          contact,
-          close,
-          pgSignOffText(options.copy),
-        ]),
+        name: options.name,
+        copy: options.copy,
+        passwordUrl: options.passwordUrl,
+        level: "UNDERGRADUATE",
       });
       return;
     }

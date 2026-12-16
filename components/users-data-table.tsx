@@ -13,6 +13,7 @@ import {
   IconCircleCheckFilled,
   IconCopy,
   IconDotsVertical,
+  IconDownload,
   IconEye,
   IconFilter,
   IconLayoutColumns,
@@ -78,7 +79,13 @@ import {
   isScoringJudgeRole,
   USER_ROLE_LABELS,
 } from "@/schemas/userRole";
+import { toast } from "sonner";
+
 import type { SerializedUser } from "@/types/user";
+import {
+  applicantsOnly,
+  exportJudgeApplications,
+} from "@/utils/exportJudgeApplications";
 import { hasGrant, rolesForCompetition } from "@/utils/roleGrants";
 
 const features = tableFeatures({
@@ -203,6 +210,8 @@ type UsersDataTableProps = {
   ) => void;
   busyId?: string | null;
   busyKey?: string | null;
+  /** Used to name the categories an applicant chose in the Excel export. */
+  categories?: { id: string; name: string }[];
 };
 
 export function UsersDataTable({
@@ -219,7 +228,9 @@ export function UsersDataTable({
   onDecideApplication,
   busyId,
   busyKey,
+  categories = [],
 }: UsersDataTableProps) {
+  const [exporting, setExporting] = React.useState(false);
   const [columnVisibility, setColumnVisibility] =
     React.useState<ColumnVisibilityState>({});
   const [sorting, setSorting] = React.useState<SortingState>([]);
@@ -278,6 +289,24 @@ export function UsersDataTable({
     sortBy,
     competitionId,
   ]);
+
+  const applicantCount = React.useMemo(
+    () => applicantsOnly(filtered).length,
+    [filtered]
+  );
+
+  async function handleExport() {
+    setExporting(true);
+    try {
+      const count = await exportJudgeApplications(filtered, categories);
+      if (count === 0) toast.error("No judge or reviewer applications to export.");
+      else toast.success(`Exported ${count} application${count === 1 ? "" : "s"}.`);
+    } catch {
+      toast.error("Failed to export the Excel file.");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   const activeFilterCount =
     statusFilter.size + roleFilter.size + verifiedFilter.size;
@@ -733,6 +762,21 @@ export function UsersDataTable({
               <span className="lg:hidden">
                 {copiedLink === "reviewer" ? "Copied" : "Reviewer link"}
               </span>
+            </Button>
+          ) : null}
+          {canShareJury || canShareReviewer ? (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={exporting || applicantCount === 0}
+              onClick={() => void handleExport()}
+              title="Download the judge and reviewer applications shown in the list as Excel"
+            >
+              <IconDownload />
+              <span className="hidden lg:inline">
+                {exporting ? "Exporting…" : "Download applications"}
+              </span>
+              <span className="lg:hidden">Excel</span>
             </Button>
           ) : null}
           <Button variant="outline" size="sm" onClick={onAddUser}>
