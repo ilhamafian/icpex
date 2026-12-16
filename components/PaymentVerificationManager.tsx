@@ -3,11 +3,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import {
   IconArrowBackUp,
-  IconArrowDown,
-  IconArrowUp,
   IconArrowsSort,
   IconBell,
-  IconCheck,
   IconChevronDown,
   IconChevronRight,
   IconDeviceFloppy,
@@ -17,7 +14,6 @@ import {
   IconSearch,
   IconSortAscending,
   IconSortDescending,
-  IconX,
 } from "@tabler/icons-react";
 import {
   columnGroupingFeature,
@@ -1035,9 +1031,9 @@ export function PaymentVerificationManager({
                 amount: "",
                 currency: group.submission?.currency ?? "MYR",
               });
-            const reviewStatusItems = (
+            const reviewStatusItems = (withSeparator: boolean) => (
               <>
-                <DropdownMenuSeparator />
+                {withSeparator ? <DropdownMenuSeparator /> : null}
                 <DropdownMenuLabel>Review status</DropdownMenuLabel>
                 {REGISTRATION_STATUSES.map((status) => (
                   <DropdownMenuItem
@@ -1090,38 +1086,41 @@ export function PaymentVerificationManager({
                 ) : null}
                 {tab === "PENDING" ? (
                   <>
-                    <Button
-                      size="sm"
+                    <Select
+                      value=""
                       disabled={busy}
-                      onClick={() => verify(group, "PAID")}
+                      onValueChange={(value) => {
+                        if (value === "PAID") verify(group, "PAID");
+                        else if (value === "FAILED") verify(group, "FAILED");
+                        else openAdjustment(value as AdjustmentType);
+                      }}
                     >
-                      <IconCheck />
-                      Mark paid
-                    </Button>
+                      <SelectTrigger
+                        size="sm"
+                        aria-label={`Verify payment for ${item.registration.registration_number}`}
+                        className="h-8 w-40"
+                      >
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                      <SelectContent align="end">
+                        <SelectItem value="PAID">Paid</SelectItem>
+                        <SelectItem
+                          value="UNDERPAID"
+                          disabled={!group.submission}
+                        >
+                          Underpaid…
+                        </SelectItem>
+                        <SelectItem
+                          value="OVERPAID"
+                          disabled={!group.submission}
+                        >
+                          Overpaid…
+                        </SelectItem>
+                        <SelectItem value="FAILED">Failed</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <RowActionsMenu label={menuLabel} disabled={busy}>
-                      <DropdownMenuItem
-                        disabled={!group.submission}
-                        onSelect={() => openAdjustment("UNDERPAID")}
-                      >
-                        <IconArrowDown />
-                        Underpaid…
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        disabled={!group.submission}
-                        onSelect={() => openAdjustment("OVERPAID")}
-                      >
-                        <IconArrowUp />
-                        Overpaid…
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onSelect={() => verify(group, "FAILED")}
-                      >
-                        <IconX />
-                        Mark failed
-                      </DropdownMenuItem>
-                      {reviewStatusItems}
+                      {reviewStatusItems(false)}
                     </RowActionsMenu>
                   </>
                 ) : null}
@@ -1156,7 +1155,7 @@ export function PaymentVerificationManager({
                       <IconArrowBackUp />
                       Reopen payment
                     </DropdownMenuItem>
-                    {reviewStatusItems}
+                    {reviewStatusItems(true)}
                   </RowActionsMenu>
                 ) : null}
                 {hasActionsMenu ? null : (

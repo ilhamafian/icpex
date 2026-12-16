@@ -11,7 +11,7 @@ import {
 } from "@/components/marketing/content";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  EDUCATION_LEVEL_LABELS,
+  COMPETITION_NAMES,
   type EducationLevel,
 } from "@/schemas/educationLevel";
 import {
@@ -79,7 +79,10 @@ export function JudgeApplicationForm({
   lockedTrack: boolean;
   categories: JuryCategoryOption[];
 }) {
-  const [level, setLevel] = useState<EducationLevel>(tracks[0] ?? "UNDERGRADUATE");
+  const choosesCompetition = tracks.length > 1 && !lockedTrack;
+  const [level, setLevel] = useState<EducationLevel | "">(
+    choosesCompetition ? "" : (tracks[0] ?? "UNDERGRADUATE")
+  );
   const [title, setTitle] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -115,7 +118,7 @@ export function JudgeApplicationForm({
     setInstitutionName("");
   }
 
-  function changeLevel(next: EducationLevel) {
+  function changeLevel(next: EducationLevel | "") {
     setLevel(next);
     setCategoryIds([]);
   }
@@ -149,6 +152,11 @@ export function JudgeApplicationForm({
     setFormError(null);
     if (cv.uploading) {
       setFormError("Please wait for the CV upload to finish.");
+      return;
+    }
+
+    if (!level) {
+      setErrors({ education_level: "Choose a competition." });
       return;
     }
 
@@ -221,26 +229,30 @@ export function JudgeApplicationForm({
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto flex max-w-2xl flex-col gap-4">
-      {tracks.length > 1 && !lockedTrack ? (
-        <Field id="application-track" label="Track" error={errors.education_level}>
+      {choosesCompetition ? (
+        <Field id="application-track" label="Competition" error={errors.education_level}>
           <select
             id="application-track"
             value={level}
             onChange={(event) => changeLevel(event.target.value as EducationLevel)}
             className={selectClassName}
+            required
           >
+            <option value="" disabled>
+              Choose a competition
+            </option>
             {tracks.map((track) => (
               <option key={track} value={track}>
-                {EDUCATION_LEVEL_LABELS[track]}
+                {COMPETITION_NAMES[track]}
               </option>
             ))}
           </select>
         </Field>
-      ) : (
+      ) : level ? (
         <p className="text-sm text-white/75">
-          Track: {EDUCATION_LEVEL_LABELS[level]}
+          Competition: {COMPETITION_NAMES[level]}
         </p>
-      )}
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-[9rem_1fr]">
         <Field id="application-title" label="Title" error={errors.title}>
@@ -421,8 +433,10 @@ export function JudgeApplicationForm({
 
       <fieldset className="flex flex-col gap-2">
         <legend className="text-sm font-medium">Categories you can evaluate</legend>
-        {visibleCategories.length === 0 ? (
-          <p className="text-sm text-white/70">No categories are open for this track yet.</p>
+        {!level ? (
+          <p className="text-sm text-white/70">Choose a competition to see its categories.</p>
+        ) : visibleCategories.length === 0 ? (
+          <p className="text-sm text-white/70">No categories are open for this competition yet.</p>
         ) : (
           <div className="flex flex-col gap-2 rounded-xl border border-white/15 p-3">
             {visibleCategories.map((category) => {
