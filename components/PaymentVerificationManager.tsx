@@ -12,6 +12,7 @@ import {
   IconChevronRight,
   IconDeviceFloppy,
   IconDotsVertical,
+  IconDownload,
   IconMail,
   IconSearch,
   IconSortAscending,
@@ -398,6 +399,7 @@ export function PaymentVerificationManager({
   ]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [adjustment, setAdjustment] = useState<AdjustmentDraft | null>(null);
   const [documentRegistrationId, setDocumentRegistrationId] = useState<
     string | null
@@ -589,6 +591,118 @@ export function PaymentVerificationManager({
         ? "Marked as paid. Invoice emailed to the participants."
         : "Payment marked as failed."
     );
+  }
+
+  async function exportToExcel() {
+    if (allRows.length === 0) {
+      toast.error("There are no registrations to export.");
+      return;
+    }
+    setExporting(true);
+    try {
+      const { Workbook } = await import("exceljs");
+      const workbook = new Workbook();
+      const sheet = workbook.addWorksheet("Payments");
+
+      const columns: { header: string; width: number }[] = [
+        { header: "Registration No.", width: 18 },
+        { header: "Submission No.", width: 18 },
+        { header: "Education level", width: 18 },
+        { header: "Category", width: 24 },
+        { header: "Project title", width: 40 },
+        { header: "Abstract", width: 60 },
+        { header: "Participant name", width: 26 },
+        { header: "Email", width: 30 },
+        { header: "Phone", width: 18 },
+        { header: "University", width: 36 },
+        { header: "Country", width: 18 },
+        { header: "Registration status", width: 18 },
+        { header: "List status", width: 14 },
+        { header: "Payment tab", width: 18 },
+        { header: "Payment status", width: 18 },
+        { header: "Fee", width: 12 },
+        { header: "Currency", width: 10 },
+        { header: "Submission total", width: 16 },
+        { header: "Balance due", width: 14 },
+        { header: "Invoice No.", width: 18 },
+        { header: "Receipt URL", width: 40 },
+        { header: "Payment requested", width: 18 },
+        { header: "Date registered", width: 16 },
+        { header: "Date paid", width: 16 },
+      ];
+      sheet.columns = columns.map((column) => ({
+        header: column.header,
+        width: column.width,
+      }));
+
+      const date = (iso?: string) => (iso ? formatDay(iso) : "");
+      for (const row of allRows) {
+        const { registration, payment, group } = row;
+        sheet.addRow([
+          registration.registration_number,
+          group.submission?.submission_number ?? "",
+          EDUCATION_LEVEL_LABELS[row.education_level],
+          row.category_name,
+          registration.project.title,
+          registration.project.abstract,
+          registration.participant.name,
+          registration.participant.email,
+          registration.participant.phone,
+          row.institution,
+          group.submission?.institution_country ??
+            registration.participant.institution.country,
+          registration.status,
+          LIST_STATUS_LABELS[registrationListStatus(row)],
+          TAB_LABELS[row.paymentTab],
+          payment ? PAYMENT_STATUS_LABELS[payment.status] : "",
+          chargedAmount(row),
+          payment?.currency ?? group.submission?.currency ?? "MYR",
+          group.submission?.amount ?? "",
+          group.submission?.balance_due ?? "",
+          group.submission?.invoice_number ?? "",
+          payment?.receipt_url ?? "",
+          date(group.submission?.payment_requested_at),
+          date(row.created_at || undefined),
+          date(paidOn(row)),
+        ]);
+      }
+
+      const header = sheet.getRow(1);
+      header.font = { bold: true };
+      header.alignment = { vertical: "middle" };
+      header.eachCell((cell) => {
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FFE5E7EB" },
+        };
+      });
+      sheet.views = [{ state: "frozen", ySplit: 1 }];
+      sheet.autoFilter = {
+        from: { row: 1, column: 1 },
+        to: { row: 1, column: columns.length },
+      };
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `payment-requests-${new Date()
+        .toISOString()
+        .slice(0, 10)}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success(`Exported ${allRows.length} registrations.`);
+    } catch {
+      toast.error("Failed to export the Excel file.");
+    } finally {
+      setExporting(false);
+    }
   }
 
   async function confirmAdjustment() {
@@ -1101,12 +1215,23 @@ export function PaymentVerificationManager({
 
   return (
     <div className="flex flex-col gap-4 px-4 lg:px-6">
-      <div>
-        <h2 className="text-lg font-semibold">Payment requests</h2>
-        <p className="text-sm text-muted-foreground">
-          Check the fee, then email every participant a link to pay by bank
-          transfer and upload a receipt.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-semibold">Payment requests</h2>
+          <p className="text-sm text-muted-foreground">
+            Check the fee, then email every participant a link to pay by bank
+            transfer and upload a receipt.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={exporting || allRows.length === 0}
+          onClick={() => void exportToExcel()}
+        >
+          <IconDownload />
+          {exporting ? "Exporting…" : "Download Excel"}
+        </Button>
       </div>
 
       <Tabs
