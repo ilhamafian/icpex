@@ -536,7 +536,7 @@ export function AssessmentWorkspace({
                   <p className="text-sm text-muted-foreground">{scoringBlocked}</p>
                 ) : groups.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
-                    Ask a judge leader to add judging criteria.
+                    Ask the judge committee to add judging criteria.
                   </p>
                 ) : (
                   groups.map((group, groupIndex) => (

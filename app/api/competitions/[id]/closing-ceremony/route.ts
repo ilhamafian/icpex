@@ -231,7 +231,7 @@ export async function POST(
         sent: 0,
         failed: 0,
         total: 0,
-        message: "No judges or judge leaders to email.",
+        message: "No judges or judge committee members to email.",
       });
     }
 

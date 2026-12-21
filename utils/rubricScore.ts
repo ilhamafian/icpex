@@ -47,7 +47,7 @@ export function rubricIsReady(rubric: RubricLike) {
 export function scoringBlockReason(rubrics: RubricLike[]) {
   const started = rubrics.filter((rubric) => rubric.components.length > 0);
   if (started.length === 0) {
-    return "Ask a judge leader to add judging criteria.";
+    return "Ask the judge committee to add judging criteria.";
   }
   const incomplete = started.filter((rubric) => !rubricIsReady(rubric));
   if (incomplete.length === 0) return null;

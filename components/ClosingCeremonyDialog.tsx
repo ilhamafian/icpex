@@ -72,8 +72,8 @@ function recipientSentence(
       : `This email goes to ${count} paid participants.`;
   }
   return count === 1
-    ? "This email goes to 1 scoring judge or judge leader."
-    : `This email goes to ${count} scoring judges and judge leaders.`;
+    ? "This email goes to 1 scoring judge or judge committee member."
+    : `This email goes to ${count} scoring judges and judge committee members.`;
 }
 
 function ClosingCeremonyForm({
@@ -218,7 +218,7 @@ function ClosingCeremonyForm({
       toast.error(
         audience === "participants"
           ? "No paid participants to email."
-          : "No judges or judge leaders to email."
+          : "No judges or judge committee members to email."
       );
       return;
     }
@@ -293,7 +293,7 @@ function ClosingCeremonyForm({
   const audienceLabel =
     audience === "participants"
       ? "paid participants"
-      : "scoring judges and judge leaders";
+      : "scoring judges and judge committee members";
   const sendLabel =
     count == null
       ? "Send invitation"

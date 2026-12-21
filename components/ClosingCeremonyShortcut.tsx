@@ -49,7 +49,7 @@ export function ClosingCeremonyShortcut({
         <CardHeader>
           <CardTitle>Closing ceremony</CardTitle>
           <CardDescription>
-            Email paid participants, or scoring judges and judge leaders, the
+            Email paid participants, or scoring judges and judge committee members, the
             invitation to the closing ceremony and result announcement.
           </CardDescription>
         </CardHeader>
