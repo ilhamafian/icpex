@@ -4,6 +4,8 @@ import type { SessionPayload } from "@/lib/session";
 import { UserModel } from "@/models/User";
 import type { RoleGrant } from "@/schemas/userSchema";
 import {
+  ADMIN_ROLES,
+  applicantRolesForLeader,
   isGlobalRole,
   rolesGrantableBy,
   type UserRole,
@@ -26,6 +28,39 @@ export async function grantDenied(
   const actor = await new UserModel().findByEmail(session.username.toLowerCase());
   if (!actor || !hasGrant(actor.roles, session.role, competitionId)) {
     return "You can only assign roles for competitions you administer.";
+  }
+  return null;
+}
+
+/**
+ * Why this actor cannot review a judge / reviewer application, or null when
+ * allowed. Admins follow the usual track rules. Judge and reviewer leaders may
+ * only handle applicants for the audience they lead, in competitions where they
+ * hold that leader role.
+ */
+export async function applicationReviewDenied(
+  session: SessionPayload,
+  user: { roles: readonly RoleGrant[]; judge_application?: unknown }
+): Promise<string | null> {
+  if (ADMIN_ROLES.includes(session.role)) {
+    return targetUserDenied(session, user.roles);
+  }
+
+  const applicantRoles = applicantRolesForLeader(session.role);
+  if (applicantRoles.length === 0) return "You cannot review applications.";
+  if (!user.judge_application || user.roles.length === 0) {
+    return "This user has no application to review.";
+  }
+  if (!user.roles.every((grant) => applicantRoles.includes(grant.role))) {
+    return "You can only review applications for the role you lead.";
+  }
+
+  const actor = await new UserModel().findByEmail(session.username.toLowerCase());
+  if (!actor) return "You cannot review this application.";
+  for (const grant of user.roles) {
+    if (!hasGrant(actor.roles, session.role, grant.competition_id)) {
+      return "You can only review applications for competitions you lead.";
+    }
   }
   return null;
 }

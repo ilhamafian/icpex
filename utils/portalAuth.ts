@@ -1,6 +1,7 @@
 import { getSession, type SessionPayload } from "@/lib/session";
 import {
   ADMIN_ROLES,
+  APPLICATION_LEADER_ROLES,
   FINANCE_ROLES,
   JUDGE_LEADER_ROLES,
   SCORING_JUDGE_ROLES,
@@ -37,6 +38,11 @@ export async function requireSuperAdminSession(): Promise<SessionPayload | null>
 /** Super admin or a track admin. */
 export async function requireAdminSession(): Promise<SessionPayload | null> {
   return requireSession(ADMIN_ROLES);
+}
+
+/** Admins and the judge / reviewer leaders — judge and reviewer applications. */
+export async function requireApplicationReviewSession(): Promise<SessionPayload | null> {
+  return requireSession([...ADMIN_ROLES, ...APPLICATION_LEADER_ROLES]);
 }
 
 /** Scoring judge or reviewer for the active education track. */

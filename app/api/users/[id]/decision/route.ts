@@ -7,8 +7,8 @@ import { CompetitionModel } from "@/models/Competition";
 import { UserModel } from "@/models/User";
 import { isScoringRole, type UserRole } from "@/schemas/userRole";
 import { createResponse, handleError } from "@/utils/apiHelper";
-import { requireAdminSession } from "@/utils/portalAuth";
-import { targetUserDenied } from "@/utils/roleAccess";
+import { requireApplicationReviewSession } from "@/utils/portalAuth";
+import { applicationReviewDenied } from "@/utils/roleAccess";
 import { serializeUser } from "@/utils/serializeUser";
 import { z } from "zod";
 
@@ -25,7 +25,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await requireAdminSession();
+    const session = await requireApplicationReviewSession();
     if (!session) {
       return createResponse({ error: "Unauthorized" }, 401);
     }
@@ -49,7 +49,7 @@ export async function POST(
       );
     }
 
-    const denied = await targetUserDenied(session, existing.roles);
+    const denied = await applicationReviewDenied(session, existing);
     if (denied) {
       return createResponse({ error: denied }, 403);
     }

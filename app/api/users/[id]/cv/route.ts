@@ -5,16 +5,16 @@ import { UserModel } from "@/models/User";
 import { createResponse, handleError } from "@/utils/apiHelper";
 import { isBlobStoreUrl } from "@/utils/blobUrl";
 import { safeFileName } from "@/utils/documentZip";
-import { requireAdminSession } from "@/utils/portalAuth";
-import { targetUserDenied } from "@/utils/roleAccess";
+import { requireApplicationReviewSession } from "@/utils/portalAuth";
+import { applicationReviewDenied } from "@/utils/roleAccess";
 
-/** Streams a private CV for an admin who may review that applicant. */
+/** Streams a private CV for a reviewer who may review that applicant. */
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await requireAdminSession();
+    const session = await requireApplicationReviewSession();
     if (!session) {
       return createResponse({ error: "Unauthorized" }, 401);
     }
@@ -26,7 +26,7 @@ export async function GET(
       return createResponse({ error: "Not found" }, 404);
     }
 
-    const denied = await targetUserDenied(session, user.roles);
+    const denied = await applicationReviewDenied(session, user);
     if (denied) {
       return createResponse({ error: denied }, 403);
     }

@@ -2,6 +2,7 @@ import {
   IconChartBar,
   IconClipboardList,
   IconDashboard,
+  IconFileCheck,
   IconListDetails,
   IconScale,
   IconMail,
@@ -13,6 +14,7 @@ import {
 
 import {
   ADMIN_ROLES,
+  APPLICATION_LEADER_ROLES,
   FINANCE_ROLES,
   POSTGRADUATE_EMAIL_ROLES,
   UNDERGRADUATE_EMAIL_ROLES,
@@ -29,6 +31,7 @@ export type PortalSection =
   | "participant-marks"
   | "judge-distribution"
   | "users"
+  | "applications"
   | "registrations"
   | "postgraduate-emails"
   | "undergraduate-emails"
@@ -95,6 +98,13 @@ export const portalNavMain: PortalNavItem[] = [
     roles: ADMIN_ROLES,
   },
   {
+    title: "Applications",
+    url: "/portal/applications",
+    icon: IconFileCheck,
+    section: "applications",
+    roles: APPLICATION_LEADER_ROLES,
+  },
+  {
     title: "Payments",
     url: "/portal/registrations",
     icon: IconClipboardList,
@@ -129,6 +139,7 @@ const reviewerLeaderTitles: Partial<Record<PortalSection, string>> = {
   "judge-assignments": "Reviewer Assignments",
   "participant-marks": "Review Marks",
   "judge-distribution": "Reviewer Distribution",
+  applications: "Reviewer Applications",
 };
 
 const titleBySection: Record<PortalSection, string> = {
@@ -139,6 +150,7 @@ const titleBySection: Record<PortalSection, string> = {
   "participant-marks": "Participant Marks",
   "judge-distribution": "Judge Distribution",
   users: "Users",
+  applications: "Applications",
   registrations: "Payments",
   "postgraduate-emails": "Postgraduate emails",
   "undergraduate-emails": "Undergraduate emails",
@@ -177,6 +189,9 @@ export function getPortalSection(pathname: string): PortalSection {
   }
   if (pathname.startsWith("/portal/users")) {
     return "users";
+  }
+  if (pathname.startsWith("/portal/applications")) {
+    return "applications";
   }
   if (pathname.startsWith("/portal/registrations")) {
     return "registrations";

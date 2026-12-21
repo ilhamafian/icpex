@@ -96,6 +96,30 @@ export const SCORING_LEADER_ROLES: UserRole[] = [
   "REVIEWER_LEADER",
 ];
 
+/** Leaders who approve or reject judge / reviewer applications. */
+export const APPLICATION_LEADER_ROLES: UserRole[] = [
+  "POSTGRAD_JUDGE_LEADER",
+  "UNDERGRAD_JUDGE_LEADER",
+  "REVIEWER_LEADER",
+];
+
+/**
+ * Applicant roles a leader may approve. Judge leaders cover judges of their
+ * own track; the reviewer leader covers reviewers of both tracks.
+ */
+export function applicantRolesForLeader(role: UserRole): UserRole[] {
+  switch (role) {
+    case "POSTGRAD_JUDGE_LEADER":
+      return ["POSTGRAD_JUDGE"];
+    case "UNDERGRAD_JUDGE_LEADER":
+      return ["UNDERGRAD_JUDGE"];
+    case "REVIEWER_LEADER":
+      return ["POSTGRAD_PAPER_REVIEWER", "UNDERGRAD_PAPER_REVIEWER"];
+    default:
+      return [];
+  }
+}
+
 /** Scoring judges. Each one scores every judge rubric for their education track. */
 export const SCORING_JUDGE_ROLES: UserRole[] = [
   "POSTGRAD_JUDGE",

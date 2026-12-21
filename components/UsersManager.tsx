@@ -579,7 +579,7 @@ export function UsersManager({
   );
 }
 
-function ApplicationDetails({
+export function ApplicationDetails({
   user,
   categories,
 }: {
