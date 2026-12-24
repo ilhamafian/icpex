@@ -4,6 +4,10 @@ import { useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { toast } from "sonner";
 
+import {
+  fileTooLargeError,
+  MAX_DOCUMENT_BYTES,
+} from "@/schemas/uploadLimits";
 import { FilePicker } from "@/components/FilePicker";
 import { Button } from "@/components/ui/button";
 import {
@@ -79,6 +83,11 @@ export function DocumentReplaceDialog({
 
   async function handleFile(file: DocumentUploadFile, chosen: File | undefined) {
     if (!chosen) return;
+    const tooLarge = fileTooLargeError(chosen, MAX_DOCUMENT_BYTES);
+    if (tooLarge) {
+      toast.error(tooLarge);
+      return;
+    }
     setBusyId(file.requirementId);
     try {
       const blob = await upload(`registrations/${chosen.name}`, chosen, {

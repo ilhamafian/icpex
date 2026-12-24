@@ -7,9 +7,10 @@ import { SubmissionModel } from "@/models/Submission";
 import { toIdString } from "@/schemas/objectId";
 import { paymentUpdateSchema } from "@/schemas/paymentSchema";
 import { createResponse, handleError } from "@/utils/apiHelper";
+import { isBlobStoreUrl } from "@/utils/blobUrl";
 
 const receiptSchema = z.object({
-  receipt_url: z.string().url(),
+  receipt_url: z.string().url().refine(isBlobStoreUrl),
 });
 
 export async function POST(

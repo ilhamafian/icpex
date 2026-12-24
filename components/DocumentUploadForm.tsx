@@ -3,6 +3,10 @@
 import { FormEvent, useState } from "react";
 import { upload } from "@vercel/blob/client";
 
+import {
+  fileTooLargeError,
+  MAX_DOCUMENT_BYTES,
+} from "@/schemas/uploadLimits";
 import { FilePicker } from "@/components/FilePicker";
 import {
   Field,
@@ -51,6 +55,11 @@ export function DocumentUploadForm({
   async function handleFile(requirementId: string, file: File | undefined) {
     if (!file) return;
     setError("");
+    const tooLarge = fileTooLargeError(file, MAX_DOCUMENT_BYTES);
+    if (tooLarge) {
+      setError(tooLarge);
+      return;
+    }
     setFile(requirementId, { fileName: file.name, fileUrl: "", uploading: true });
     try {
       const blob = await upload(`registrations/${file.name}`, file, {

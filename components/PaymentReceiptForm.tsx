@@ -3,6 +3,10 @@
 import { useState } from "react";
 import { upload } from "@vercel/blob/client";
 
+import {
+  fileTooLargeError,
+  MAX_RECEIPT_BYTES,
+} from "@/schemas/uploadLimits";
 import { FilePicker } from "@/components/FilePicker";
 import {
   FieldError,
@@ -30,11 +34,18 @@ export function PaymentReceiptForm({
     setError("");
     setFileName(file.name);
     setReceiptUrl("");
+    const tooLarge = fileTooLargeError(file, MAX_RECEIPT_BYTES);
+    if (tooLarge) {
+      setFileName("");
+      setError(tooLarge);
+      return;
+    }
     setUploading(true);
     try {
       const blob = await upload(`receipts/${file.name}`, file, {
         access: "private",
         handleUploadUrl: "/api/blob/upload",
+        clientPayload: token,
       });
       setReceiptUrl(blob.url);
     } catch (uploadError) {
@@ -118,7 +129,7 @@ export function PaymentReceiptForm({
       <p className={mutedTextClassName}>
         {replacing
           ? "Submitting a new file replaces the receipt the secretariat has not checked yet."
-          : "PDF or image, up to 100 MB."}
+          : "PDF or image, up to 10 MB."}
       </p>
     </form>
   );

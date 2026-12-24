@@ -2,6 +2,10 @@
 
 import { upload } from "@vercel/blob/client";
 import {
+  fileTooLargeError,
+  MAX_DOCUMENT_BYTES,
+} from "@/schemas/uploadLimits";
+import {
   acceptAttrForFormats,
   formatLabels,
   requirementsForLevel,
@@ -281,6 +285,15 @@ export function ProjectFields({
     file: File | undefined
   ) {
     if (!file) return;
+    const tooLarge = fileTooLargeError(file, MAX_DOCUMENT_BYTES);
+    if (tooLarge) {
+      updateUpload(requirementId, {
+        file_name: "",
+        file_url: "",
+        uploadError: tooLarge,
+      });
+      return;
+    }
     updateUpload(requirementId, {
       uploading: true,
       uploadError: undefined,
@@ -337,7 +350,7 @@ export function ProjectFields({
           variant="paper"
         />
         <p className={mutedTextClassName}>
-          Accepted: {formatLabels(requirement.accepted_formats)} (up to 100 MB).
+          Accepted: {formatLabels(requirement.accepted_formats)} (up to 25 MB).
         </p>
       </Field>
     );
