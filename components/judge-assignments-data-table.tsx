@@ -69,6 +69,7 @@ import type { ScoringAudience } from "@/schemas/scoringAudience";
 import { ScoringAudienceSwitch } from "@/components/ScoringAudienceSwitch";
 import type { PaymentStatus } from "@/schemas/paymentSchema";
 import type { SerializedUser } from "@/types/user";
+import { PAYMENT_STATUS_LABELS } from "@/utils/paymentStatusLabel";
 import { judgeProfileBlockReason } from "@/utils/judgeEligibility";
 import {
   documentUrlForColumn,
@@ -136,11 +137,11 @@ function judgingProgress(
 }
 
 const PAYMENT_FILTERS: { value: PaymentFilter; label: string }[] = [
-  { value: "REVIEW", label: "To review" },
-  { value: "AWAITING", label: "Awaiting payment" },
-  { value: "PENDING", label: "To verify" },
-  { value: "PAID", label: "Paid" },
-  { value: "FAILED", label: "Failed" },
+  { value: "REVIEW", label: PAYMENT_STATUS_LABELS.REVIEW },
+  { value: "AWAITING", label: PAYMENT_STATUS_LABELS.AWAITING },
+  { value: "PENDING", label: PAYMENT_STATUS_LABELS.PENDING },
+  { value: "PAID", label: PAYMENT_STATUS_LABELS.PAID },
+  { value: "FAILED", label: PAYMENT_STATUS_LABELS.FAILED },
   { value: "NONE", label: "No payment" },
 ];
 

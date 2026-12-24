@@ -156,10 +156,7 @@ export async function POST(
       competitionClosingCeremonySchema
     );
 
-    const copy = competitionEmailCopy({
-      ...competition,
-      closing_ceremony_time: parsed.data.time,
-    });
+    const copy = competitionEmailCopy(competition);
     const event = {
       date: competition.closing_ceremony_date,
       time: parsed.data.time,

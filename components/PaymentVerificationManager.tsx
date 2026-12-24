@@ -82,7 +82,7 @@ import { CURRENCIES, formatMoney, type Currency } from "@/utils/registrationFee"
 import { PAYMENT_STATUS_LABELS } from "@/utils/paymentStatusLabel";
 import type { SubmissionPaymentGroup } from "@/utils/submissionPayments";
 
-type PaymentTab = "REVIEW" | "AWAITING" | "PENDING" | "PAID" | "FAILED";
+type PaymentTab = PaymentStatus;
 type RegistrationStatus = Registration["status"];
 type AdjustmentType = "UNDERPAID" | "OVERPAID";
 type AdjustmentDraft = {
@@ -103,14 +103,6 @@ type PaymentRow = {
   category_name: string;
   created_at: string;
   paymentTab: PaymentTab;
-};
-
-const TAB_LABELS: Record<PaymentTab, string> = {
-  REVIEW: "To review",
-  AWAITING: "Awaiting payment",
-  PENDING: "To verify",
-  PAID: "Paid",
-  FAILED: "Failed",
 };
 
 const EDUCATION_TABS: EducationLevel[] = ["UNDERGRADUATE", "POSTGRADUATE"];
@@ -173,61 +165,15 @@ const REGISTRATION_STATUSES: {
   { value: "COMPLETED", label: "Completed", dot: "bg-sky-500" },
 ];
 
-type RegistrationListStatus =
-  | "PENDING"
-  | "REVIEWED"
-  | "VERIFIED"
-  | "REJECTED"
-  | "EXEMPTED";
-
-const LIST_STATUS_LABELS: Record<RegistrationListStatus, string> = {
-  PENDING: "Pending",
-  REVIEWED: "Reviewed",
-  VERIFIED: "Verified",
-  REJECTED: "Rejected",
-  EXEMPTED: "Exempted",
-};
-
-function listStatusVariant(
-  status: RegistrationListStatus
-): "default" | "secondary" | "outline" | "destructive" {
-  switch (status) {
-    case "VERIFIED":
-      return "default";
-    case "REJECTED":
-      return "destructive";
-    case "REVIEWED":
-    case "EXEMPTED":
-      return "secondary";
-    default:
-      return "outline";
-  }
-}
-
 /** Saved fee. A zero fee is the complimentary 6th project. */
 function chargedAmount(row: PaymentRow) {
   return row.payment?.amount ?? row.registration.fee;
 }
 
-function registrationListStatus(row: PaymentRow): RegistrationListStatus {
-  if (
-    row.registration.status === "REJECTED" ||
-    row.payment?.status === "FAILED"
-  ) {
-    return "REJECTED";
-  }
-  if (chargedAmount(row) === 0) return "EXEMPTED";
-  if (row.payment?.status === "PAID") return "VERIFIED";
-  if (
-    row.payment?.status === "AWAITING" ||
-    row.payment?.status === "PENDING" ||
-    row.registration.status === "REVIEWING" ||
-    row.registration.status === "ACCEPTED" ||
-    row.registration.status === "COMPLETED"
-  ) {
-    return "REVIEWED";
-  }
-  return "PENDING";
+function paymentStatusText(row: PaymentRow) {
+  return row.payment
+    ? PAYMENT_STATUS_LABELS[row.payment.status]
+    : "No payment record";
 }
 
 function paidOn(row: PaymentRow) {
@@ -375,11 +321,14 @@ export function PaymentVerificationManager({
   initialGroups = [],
   categories = [],
   lockedEducationLevel,
+  canManageRegistration = false,
 }: {
   initialGroups?: SubmissionPaymentGroup[];
   categories?: { id: string; name: string }[];
   /** When set, the other education track is not shown. */
   lockedEducationLevel?: EducationLevel;
+  /** Registration status actions. These never change the payment. */
+  canManageRegistration?: boolean;
 }) {
   const [groups, setGroups] = useState(initialGroups);
   const [educationLevel, setEducationLevel] = useState<EducationLevel>(
@@ -431,7 +380,7 @@ export function PaymentVerificationManager({
     [allRows, educationLevel]
   );
 
-  const paymentTabs = (Object.keys(TAB_LABELS) as PaymentTab[]).filter(
+  const paymentTabs = (Object.keys(PAYMENT_STATUS_LABELS) as PaymentTab[]).filter(
     (key) => !(hideReviewTab && key === "REVIEW")
   );
 
@@ -584,8 +533,8 @@ export function PaymentVerificationManager({
       "verify",
       { outcome },
       outcome === "PAID"
-        ? "Marked as paid. Invoice emailed to the participants."
-        : "Payment marked as failed."
+        ? "Payment verified. It is now in the Paid tab."
+        : "Payment rejected. It is now in the Failed tab."
     );
   }
 
@@ -613,7 +562,6 @@ export function PaymentVerificationManager({
         { header: "University", width: 36 },
         { header: "Country", width: 18 },
         { header: "Registration status", width: 18 },
-        { header: "List status", width: 14 },
         { header: "Payment tab", width: 18 },
         { header: "Payment status", width: 18 },
         { header: "Fee", width: 12 },
@@ -648,8 +596,7 @@ export function PaymentVerificationManager({
           group.submission?.institution_country ??
             registration.participant.institution.country,
           registration.status,
-          LIST_STATUS_LABELS[registrationListStatus(row)],
-          TAB_LABELS[row.paymentTab],
+          PAYMENT_STATUS_LABELS[row.paymentTab],
           payment ? PAYMENT_STATUS_LABELS[payment.status] : "",
           chargedAmount(row),
           payment?.currency ?? group.submission?.currency ?? "MYR",
@@ -719,8 +666,8 @@ export function PaymentVerificationManager({
         currency: adjustment.currency,
       },
       adjustment.type === "UNDERPAID"
-        ? "Marked as underpaid. The participant was emailed the balance and payment link."
-        : "Marked as paid with an overpayment. Invoice and refund note emailed."
+        ? "Marked as underpaid and moved to Awaiting Payment. The balance email was sent."
+        : "Payment verified with an overpayment. It is now in the Paid tab."
     );
     if (done) setAdjustment(null);
   }
@@ -743,12 +690,13 @@ export function PaymentVerificationManager({
         return;
       }
       await refreshGroup(group);
+      const moved = `It is now in the ${PAYMENT_STATUS_LABELS[status]} tab.`;
       toast.success(
         status === "PAID"
-          ? "Payment verified as paid."
+          ? `Payment verified. ${moved}`
           : status === "FAILED"
-            ? "Payment marked as failed."
-            : "Payment reopened."
+            ? `Payment rejected. ${moved}`
+            : `Payment reopened. ${moved}`
       );
     } catch {
       toast.error("Failed to update payment status.");
@@ -906,22 +854,31 @@ export function PaymentVerificationManager({
             return left.localeCompare(right);
           },
         }),
-        columnHelper.accessor((row) => registrationListStatus(row), {
-          id: "listStatus",
+        columnHelper.accessor((row) => paymentStatusText(row), {
+          id: "paymentStatus",
           header: ({ column }) => (
             <SortableHeader
-              title="Status"
+              title="Payment status"
               canSort={column.getCanSort()}
               isSorted={column.getIsSorted()}
               onSort={column.getToggleSortingHandler()}
             />
           ),
           cell: ({ row }) => {
-            const status = registrationListStatus(row.original);
+            const { payment, registration } = row.original;
             return (
-              <Badge variant={listStatusVariant(status)}>
-                {LIST_STATUS_LABELS[status]}
-              </Badge>
+              <div className="flex flex-col items-start gap-1">
+                <Badge
+                  variant={
+                    payment ? paymentStatusVariant(payment.status) : "outline"
+                  }
+                >
+                  {paymentStatusText(row.original)}
+                </Badge>
+                {registration.status === "REJECTED" ? (
+                  <Badge variant="destructive">Registration rejected</Badge>
+                ) : null}
+              </div>
             );
           },
         }),
@@ -943,10 +900,6 @@ export function PaymentVerificationManager({
               drafts[item.registration._id] ??
               String(item.payment?.amount ?? item.registration.fee ?? 0);
             const busy = busyId === group.id;
-            const paymentStatus = item.payment?.status;
-            const showStatus = paymentStatus
-              ? shownPaymentTab(paymentStatus, hideReviewTab) !== tab
-              : false;
             const requestedAt = group.submission?.payment_requested_at;
             const savedFee = chargedAmount(item);
             const feeLabel =
@@ -982,17 +935,10 @@ export function PaymentVerificationManager({
                 ) : (
                   <span className="font-medium tabular-nums">{feeLabel}</span>
                 )}
-                {showStatus || requestedAt ? (
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    {showStatus && paymentStatus ? (
-                      <Badge variant={paymentStatusVariant(paymentStatus)}>
-                        {PAYMENT_STATUS_LABELS[paymentStatus]}
-                      </Badge>
-                    ) : null}
-                    {requestedAt ? (
-                      <span>Requested {formatDay(requestedAt)}</span>
-                    ) : null}
-                  </div>
+                {requestedAt ? (
+                  <span className="text-xs text-muted-foreground">
+                    Requested {formatDay(requestedAt)}
+                  </span>
                 ) : null}
               </div>
             );
@@ -1034,7 +980,9 @@ export function PaymentVerificationManager({
             const reviewStatusItems = (withSeparator: boolean) => (
               <>
                 {withSeparator ? <DropdownMenuSeparator /> : null}
-                <DropdownMenuLabel>Review status</DropdownMenuLabel>
+                <DropdownMenuLabel>
+                  Registration status (not payment)
+                </DropdownMenuLabel>
                 {REGISTRATION_STATUSES.map((status) => (
                   <DropdownMenuItem
                     key={status.value}
@@ -1098,30 +1046,36 @@ export function PaymentVerificationManager({
                       <SelectTrigger
                         size="sm"
                         aria-label={`Verify payment for ${item.registration.registration_number}`}
-                        className="h-8 w-40"
+                        className="h-8 w-44"
                       >
-                        <SelectValue placeholder="Select status" />
+                        <SelectValue placeholder="Verify payment" />
                       </SelectTrigger>
                       <SelectContent align="end">
-                        <SelectItem value="PAID">Paid</SelectItem>
+                        <SelectItem value="PAID">
+                          Verify Payment (to Paid)
+                        </SelectItem>
                         <SelectItem
                           value="UNDERPAID"
                           disabled={!group.submission}
                         >
-                          Underpaid…
+                          Underpaid… (to Awaiting Payment)
                         </SelectItem>
                         <SelectItem
                           value="OVERPAID"
                           disabled={!group.submission}
                         >
-                          Overpaid…
+                          Overpaid… (to Paid)
                         </SelectItem>
-                        <SelectItem value="FAILED">Failed</SelectItem>
+                        <SelectItem value="FAILED">
+                          Reject Payment (to Failed)
+                        </SelectItem>
                       </SelectContent>
                     </Select>
-                    <RowActionsMenu label={menuLabel} disabled={busy}>
-                      {reviewStatusItems(false)}
-                    </RowActionsMenu>
+                    {canManageRegistration ? (
+                      <RowActionsMenu label={menuLabel} disabled={busy}>
+                        {reviewStatusItems(false)}
+                      </RowActionsMenu>
+                    ) : null}
                   </>
                 ) : null}
                 {tab === "PAID" && documentUpload?.open && group.submission ? (
@@ -1153,32 +1107,17 @@ export function PaymentVerificationManager({
                       }
                     >
                       <IconArrowBackUp />
-                      Reopen payment
+                      Reopen payment (to{" "}
+                      {PAYMENT_STATUS_LABELS[receiptUrl ? "PENDING" : "AWAITING"]})
                     </DropdownMenuItem>
-                    {reviewStatusItems(true)}
+                    {canManageRegistration ? reviewStatusItems(true) : null}
                   </RowActionsMenu>
                 ) : null}
-                {hasActionsMenu ? null : (
+                {canManageRegistration && !hasActionsMenu ? (
                   <RowActionsMenu label={menuLabel} disabled={busy}>
-                    <DropdownMenuLabel>Review status</DropdownMenuLabel>
-                    {REGISTRATION_STATUSES.map((status) => (
-                      <DropdownMenuItem
-                        key={status.value}
-                        disabled={item.registration.status === status.value}
-                        onSelect={() =>
-                          void setRegistrationStatus(
-                            group,
-                            item.registration._id,
-                            status.value
-                          )
-                        }
-                      >
-                        <span className={`size-2 rounded-full ${status.dot}`} />
-                        {status.label}
-                      </DropdownMenuItem>
-                    ))}
+                    {reviewStatusItems(false)}
                   </RowActionsMenu>
-                )}
+                ) : null}
               </div>
             );
           },
@@ -1186,7 +1125,7 @@ export function PaymentVerificationManager({
       ]),
     // Handlers close over latest drafts/busy/tab; recreate columns when they change.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional deps for interactive cells
-    [tab, drafts, busyId, hideReviewTab]
+    [tab, drafts, busyId, hideReviewTab, canManageRegistration]
   );
 
   const table = useTable({
@@ -1218,8 +1157,8 @@ export function PaymentVerificationManager({
         <div>
           <h2 className="text-lg font-semibold">Payment requests</h2>
           <p className="text-sm text-muted-foreground">
-            Check the fee, then email every participant a link to pay by bank
-            transfer and upload a receipt.
+            Participants are emailed a payment link when they register. Check
+            each uploaded receipt under To Verify.
           </p>
         </div>
         <Button
@@ -1237,7 +1176,7 @@ export function PaymentVerificationManager({
         value={educationLevel}
         onValueChange={(value) => {
           setEducationLevel(value as EducationLevel);
-          setTab("REVIEW");
+          setTab("AWAITING");
           setQuery("");
         }}
         className="gap-4"
@@ -1278,7 +1217,7 @@ export function PaymentVerificationManager({
                     value={key}
                     className="h-8 whitespace-normal"
                   >
-                    {TAB_LABELS[key]} ({paymentCounts[key]})
+                    {PAYMENT_STATUS_LABELS[key]} ({paymentCounts[key]})
                   </TabsTrigger>
                 ))}
               </TabsList>
@@ -1409,8 +1348,8 @@ export function PaymentVerificationManager({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {adjustment?.type === "OVERPAID"
-                ? `Enter how much extra was transferred for ${adjustment.registrationNumber}. The registration is marked paid, and the participants are emailed a receipt plus a note that the difference will be refunded.`
-                : `Enter the shortfall for ${adjustment?.registrationNumber ?? "this registration"}. The participants are emailed that amount and a link to pay the balance.`}
+                ? `Enter how much extra was transferred for ${adjustment.registrationNumber}. The payment is verified and moves to the Paid tab, and the participants are emailed a receipt plus a note that the difference will be refunded.`
+                : `Enter the shortfall for ${adjustment?.registrationNumber ?? "this registration"}. The payment moves back to Awaiting Payment, and the participants are emailed that amount and a link to pay the balance.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="grid grid-cols-[1fr_7rem] gap-3">
@@ -1462,7 +1401,11 @@ export function PaymentVerificationManager({
               disabled={busyId !== null}
               onClick={() => void confirmAdjustment()}
             >
-              {busyId !== null ? "Sending…" : "Send notice"}
+              {busyId !== null
+                ? "Sending…"
+                : adjustment?.type === "OVERPAID"
+                  ? "Verify and send notice"
+                  : "Send balance notice"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -93,7 +93,7 @@ const VIEWS: { value: View; label: string; match: (row: DashboardRow) => boolean
   { value: "all", label: "All", match: () => true },
   {
     value: "awaiting-payment",
-    label: "Awaiting Payment",
+    label: "Not Paid",
     match: (row) => row.payment?.status !== "PAID",
   },
   {

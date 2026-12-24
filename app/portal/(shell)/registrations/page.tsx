@@ -42,6 +42,7 @@ export default async function RegistrationsPage() {
       initialGroups={groups}
       categories={categories}
       lockedEducationLevel={track ?? undefined}
+      canManageRegistration={session.role === "SUPER_ADMIN"}
     />
   );
 }

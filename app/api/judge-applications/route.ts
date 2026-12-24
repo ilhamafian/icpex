@@ -30,7 +30,6 @@ import {
 import { createResponse, handleError } from "@/utils/apiHelper";
 import { getCurrentCompetition } from "@/utils/currentCompetition";
 import { normalizeInstitution } from "@/utils/institutionKey";
-import { usersWithRolesFilter } from "@/utils/roleGrants";
 
 function firstIssueMessage(error: { issues: { message: string }[] }) {
   return error.issues[0]?.message ?? "Check the form and try again.";
@@ -180,39 +179,14 @@ export async function POST(req: NextRequest) {
     }
 
     try {
-      const adminRole: UserRole =
-        level === "POSTGRADUATE" ? "POSTGRAD_ADMIN" : "UNDERGRAD_ADMIN";
-      const secretariatRole: UserRole =
-        level === "POSTGRADUATE"
-          ? "POSTGRAD_SECRETARIAT"
-          : "UNDERGRAD_SECRETARIAT";
-      let recipients = await model.find({
-        status: "ACTIVE",
-        ...usersWithRolesFilter([adminRole], competitionId),
-      });
-      if (recipients.length === 0) {
-        recipients = await model.find({
-          status: "ACTIVE",
-          ...usersWithRolesFilter([secretariatRole], competitionId),
-        });
-      }
-
       const origin = await getAppOrigin();
-      const reviewUrl = `${origin}/portal/users`;
-      await Promise.all(
-        recipients.map((recipient) =>
-          sendJudgeApplicationAdminEmail({
-            to: recipient.email,
-            applicantName: parsed.data.name.trim(),
-            applicantEmail: email,
-            role,
-            copy,
-            reviewUrl,
-          }).catch((error) => {
-            console.error("Application notice email failed:", error);
-          })
-        )
-      );
+      await sendJudgeApplicationAdminEmail({
+        applicantName: parsed.data.name.trim(),
+        applicantEmail: email,
+        role,
+        copy,
+        reviewUrl: `${origin}/portal/users`,
+      });
     } catch (error) {
       console.error("Application notice email failed:", error);
     }

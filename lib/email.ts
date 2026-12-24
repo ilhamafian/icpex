@@ -78,7 +78,7 @@ function formatEmailTime(value: string | undefined) {
 function formatClosingCeremony(
   competition: Pick<
     Competition,
-    "closing_ceremony_date" | "closing_ceremony_mode" | "closing_ceremony_time"
+    "closing_ceremony_date" | "closing_ceremony_mode"
   >
 ) {
   if (!competition.closing_ceremony_date || !competition.closing_ceremony_mode) {
@@ -86,8 +86,7 @@ function formatClosingCeremony(
   }
   const date = formatEmailDate(competition.closing_ceremony_date);
   const mode = CLOSING_CEREMONY_MODE_LABELS[competition.closing_ceremony_mode];
-  const time = formatEmailTime(competition.closing_ceremony_time ?? undefined);
-  return `${date} (${mode}, ${time || "time to be confirmed"})`;
+  return `${date} (${mode})`;
 }
 
 function formatJudgingPeriod(start?: Date, end?: Date) {
@@ -116,7 +115,6 @@ export function competitionEmailCopy(
     | "postgraduate_judging_due_date"
     | "closing_ceremony_date"
     | "closing_ceremony_mode"
-    | "closing_ceremony_time"
   >
 ): CompetitionEmailCopy {
   const name = competition.name.trim();
@@ -850,8 +848,8 @@ export async function sendJudgeApplicationReceivedEmail(options: {
   });
 }
 
+/** Sent to the official mailbox for the applicant's track, never to staff. */
 export async function sendJudgeApplicationAdminEmail(options: {
-  to: string;
   applicantName: string;
   applicantEmail: string;
   role: UserRole;
@@ -863,9 +861,11 @@ export async function sendJudgeApplicationAdminEmail(options: {
   const opening = `${options.applicantName} (${options.applicantEmail}) has submitted an application to serve as an ${roleLabel} for ${options.copy.name}.`;
   const link = uploadLink(options.reviewUrl, "Review applications");
 
+  const level = educationLevelForRole(options.role) ?? "UNDERGRADUATE";
+
   await sendMail({
-    to: options.to,
-    educationLevel: educationLevelForRole(options.role) ?? "UNDERGRADUATE",
+    to: level === "POSTGRADUATE" ? pgMailboxAddress() : ugMailboxAddress(),
+    educationLevel: level,
     subject: `New ${roleLabel} application: ${options.applicantName}`,
     html: joinHtml([
       greet.html,
