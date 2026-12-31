@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import {
   IconArrowBackUp,
   IconArrowsSort,
+  IconBan,
   IconBell,
   IconChevronDown,
   IconChevronRight,
@@ -50,7 +51,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -152,18 +152,6 @@ function paymentStatusVariant(
       return "outline";
   }
 }
-
-const REGISTRATION_STATUSES: {
-  value: RegistrationStatus;
-  label: string;
-  dot: string;
-}[] = [
-  { value: "SUBMITTED", label: "Submitted", dot: "bg-muted-foreground/60" },
-  { value: "REVIEWING", label: "Reviewing", dot: "bg-amber-500" },
-  { value: "ACCEPTED", label: "Accepted", dot: "bg-emerald-500" },
-  { value: "REJECTED", label: "Rejected", dot: "bg-destructive" },
-  { value: "COMPLETED", label: "Completed", dot: "bg-sky-500" },
-];
 
 /** Saved fee. A zero fee is the complimentary 6th project. */
 function chargedAmount(row: PaymentRow) {
@@ -327,7 +315,7 @@ export function PaymentVerificationManager({
   categories?: { id: string; name: string }[];
   /** When set, the other education track is not shown. */
   lockedEducationLevel?: EducationLevel;
-  /** Registration status actions. These never change the payment. */
+  /** Reject or restore a registration. These never change the payment. */
   canManageRegistration?: boolean;
 }) {
   const [groups, setGroups] = useState(initialGroups);
@@ -722,7 +710,11 @@ export function PaymentVerificationManager({
         return;
       }
       await refreshGroup(group);
-      toast.success("Registration status updated.");
+      toast.success(
+        status === "REJECTED"
+          ? "Registration rejected."
+          : "Registration restored."
+      );
     } catch {
       toast.error("Failed to update registration.");
     } finally {
@@ -977,29 +969,26 @@ export function PaymentVerificationManager({
                 amount: "",
                 currency: group.submission?.currency ?? "MYR",
               });
-            const reviewStatusItems = (withSeparator: boolean) => (
-              <>
-                {withSeparator ? <DropdownMenuSeparator /> : null}
-                <DropdownMenuLabel>
-                  Registration status (not payment)
-                </DropdownMenuLabel>
-                {REGISTRATION_STATUSES.map((status) => (
-                  <DropdownMenuItem
-                    key={status.value}
-                    disabled={item.registration.status === status.value}
-                    onSelect={() =>
-                      void setRegistrationStatus(
-                        group,
-                        item.registration._id,
-                        status.value
-                      )
-                    }
-                  >
-                    <span className={`size-2 rounded-full ${status.dot}`} />
-                    {status.label}
-                  </DropdownMenuItem>
-                ))}
-              </>
+            // A restored registration goes back to where its payment puts it.
+            const rejected = item.registration.status === "REJECTED";
+            const registrationItem = (
+              <DropdownMenuItem
+                variant={rejected ? "default" : "destructive"}
+                onSelect={() =>
+                  void setRegistrationStatus(
+                    group,
+                    item.registration._id,
+                    !rejected
+                      ? "REJECTED"
+                      : item.payment?.status === "PAID"
+                        ? "REVIEWING"
+                        : "SUBMITTED"
+                  )
+                }
+              >
+                {rejected ? <IconArrowBackUp /> : <IconBan />}
+                {rejected ? "Restore registration" : "Reject registration"}
+              </DropdownMenuItem>
             );
             const hasActionsMenu =
               tab === "PENDING" ||
@@ -1073,7 +1062,7 @@ export function PaymentVerificationManager({
                     </Select>
                     {canManageRegistration ? (
                       <RowActionsMenu label={menuLabel} disabled={busy}>
-                        {reviewStatusItems(false)}
+                        {registrationItem}
                       </RowActionsMenu>
                     ) : null}
                   </>
@@ -1110,12 +1099,17 @@ export function PaymentVerificationManager({
                       Reopen payment (to{" "}
                       {PAYMENT_STATUS_LABELS[receiptUrl ? "PENDING" : "AWAITING"]})
                     </DropdownMenuItem>
-                    {canManageRegistration ? reviewStatusItems(true) : null}
+                    {canManageRegistration ? (
+                      <>
+                        <DropdownMenuSeparator />
+                        {registrationItem}
+                      </>
+                    ) : null}
                   </RowActionsMenu>
                 ) : null}
                 {canManageRegistration && !hasActionsMenu ? (
                   <RowActionsMenu label={menuLabel} disabled={busy}>
-                    {reviewStatusItems(false)}
+                    {registrationItem}
                   </RowActionsMenu>
                 ) : null}
               </div>
